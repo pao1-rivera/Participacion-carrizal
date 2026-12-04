@@ -4,7 +4,7 @@ import {
   ChevronLeft, ChevronRight, Sliders, Lock, Shield, AlertTriangle
 } from 'lucide-react';
 import { cn } from '@/app/lib/utils';
-import { supabase } from '@/app/lib/supabaseClient';
+import { demoClient } from '@/app/lib/demoClient';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAuth } from '@/context/AuthContext';
 
@@ -72,7 +72,7 @@ export const ListaUsuarios: React.FC<ListaUsuariosProps> = ({ currentUser }) => 
   
   const fetchRoles = async () => {
     try {
-      const { data, error } = await supabase
+      const { data, error } = await demoClient
         .from('rol_usuario')
         .select('*')
         .eq('activo', true)
@@ -88,7 +88,7 @@ export const ListaUsuarios: React.FC<ListaUsuariosProps> = ({ currentUser }) => 
     setLoading(true);
     try {
       // 1. Obtener roles
-      const { data: rolesData, error: rolesError } = await supabase
+      const { data: rolesData, error: rolesError } = await demoClient
         .from('rol_usuario')
         .select('id_rol, nombre_rol, ambito')
         .eq('activo', true);
@@ -109,7 +109,7 @@ export const ListaUsuarios: React.FC<ListaUsuariosProps> = ({ currentUser }) => 
       });
 
       // 2. Obtener perfiles de usuarios
-      const { data, error } = await supabase
+      const { data, error } = await demoClient
         .from('perfil_usuario')
         .select('*')
         .order('created_at', { ascending: false });
@@ -178,7 +178,7 @@ export const ListaUsuarios: React.FC<ListaUsuariosProps> = ({ currentUser }) => 
         throw new Error('No se pudo obtener el email del usuario');
       }
 
-      const { error } = await supabase.auth.signInWithPassword({
+      const { error } = await demoClient.auth.signInWithPassword({
         email,
         password: confirmPassword,
       });
@@ -229,10 +229,10 @@ export const ListaUsuarios: React.FC<ListaUsuariosProps> = ({ currentUser }) => 
   
   const executeCreateUser = async () => {
     try {
-      const { data: { session: currentSession } } = await supabase.auth.getSession();
+      const { data: { session: currentSession } } = await demoClient.auth.getSession();
       const currentUserEmail = currentSession?.user?.email;
 
-      const { data: authData, error: signUpError } = await supabase.auth.signUp({
+      const { data: authData, error: signUpError } = await demoClient.auth.signUp({
         email: formEmail,
         password: formPassword,
         options: {
@@ -263,14 +263,14 @@ export const ListaUsuarios: React.FC<ListaUsuariosProps> = ({ currentUser }) => 
         updated_at: new Date().toISOString()
       };
 
-      const { error: perfilError } = await supabase
+      const { error: perfilError } = await demoClient
         .from('perfil_usuario')
         .insert([perfilData]);
 
       if (perfilError) throw perfilError;
 
       if (currentUserEmail && currentSession) {
-        const { error: restoreError } = await supabase.auth.signInWithPassword({
+        const { error: restoreError } = await demoClient.auth.signInWithPassword({
           email: currentUserEmail,
           password: confirmPassword
         });
@@ -293,17 +293,17 @@ export const ListaUsuarios: React.FC<ListaUsuariosProps> = ({ currentUser }) => 
     if (!editingUser) return;
 
     try {
-      // Usar RPC para editar perfil
-      const { data, error } = await supabase
-        .rpc('admin_update_user_profile', {
-          user_id: editingUser.id,
-          user_nombre: formNombre,
-          user_apellido: formApellido,
-          user_email: formEmail,
-          user_cedula: formCedula,
-          user_telefono: formTelefono,
-          user_id_rol: formIdRol
-        });
+      const { data, error } = await demoClient
+        .from('perfil_usuario')
+        .update({
+          nombre: formNombre,
+          apellido: formApellido,
+          email: formEmail,
+          cedula: formCedula,
+          telefono: formTelefono,
+          id_rol: formIdRol,
+        })
+        .eq('id_usuario', editingUser.id);
 
       if (error) {
         console.error('❌ Error en RPC edit:', error);
@@ -329,7 +329,7 @@ export const ListaUsuarios: React.FC<ListaUsuariosProps> = ({ currentUser }) => 
     
     /* Código original (comentado)
     try {
-      const { error: perfilError } = await supabase
+      const { error: perfilError } = await demoClient
         .from('perfil_usuario')
         .delete()
         .eq('id_usuario', id);
@@ -349,7 +349,7 @@ export const ListaUsuarios: React.FC<ListaUsuariosProps> = ({ currentUser }) => 
     try {
       console.log(`🔄 Cambiando estado de usuario ${id} a ${newStatus}`);
 
-      const { error } = await supabase
+      const { error } = await demoClient
         .from('perfil_usuario')
         .update({ activo: newStatus })
         .eq('id_usuario', id);

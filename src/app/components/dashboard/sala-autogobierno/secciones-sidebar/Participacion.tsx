@@ -28,7 +28,7 @@ import {
   Ban
 } from "lucide-react";
 import { cn } from "@/app/lib/utils";
-import { supabase } from "@/app/lib/supabaseClient";
+import { demoClient } from "@/app/lib/demoClient";
 import { useAuth } from "@/context/AuthContext";
 import { AlertModal } from "@/app/components/AlertModal";
 
@@ -155,7 +155,7 @@ export const Participacion = () => {
   // Función para contar participantes de un curso
   const contarParticipantesCurso = async (idCurso: number): Promise<number> => {
     try {
-      const { count, error } = await supabase
+      const { count, error } = await demoClient
         .from('participantes_curso')
         .select('*', { count: 'exact', head: true })
         .eq('id_curso', idCurso);
@@ -168,11 +168,11 @@ export const Participacion = () => {
     }
   };
 
-  // Cargar cursos desde Supabase con cupos disponibles
+  // Cargar cursos desde demoClient con cupos disponibles
   const cargarCursos = async () => {
     setLoading(true);
     try {
-      const { data, error } = await supabase
+      const { data, error } = await demoClient
         .from('cursos')
         .select('*')
         .eq('publicado', true)
@@ -201,7 +201,7 @@ export const Participacion = () => {
     if (!user?.id) return;
     setLoadingSala(true);
     try {
-      const { data: salaData, error: salaError } = await supabase
+      const { data: salaData, error: salaError } = await demoClient
         .from('datos_sala_autogobierno')
         .select('id_sala, nombre_sala, ubicacion, id_comuna')
         .eq('id_usuario', user.id)
@@ -210,7 +210,7 @@ export const Participacion = () => {
       if (salaError) throw salaError;
       
       if (salaData && salaData.id_comuna) {
-        const { data: comunaData, error: comunaError } = await supabase
+        const { data: comunaData, error: comunaError } = await demoClient
           .from('datos_comuna')
           .select('nombre_comuna')
           .eq('id_comuna', salaData.id_comuna)
@@ -241,7 +241,7 @@ export const Participacion = () => {
     if (!datosSala?.id_sala) return;
     
     try {
-      const { data, error } = await supabase
+      const { data, error } = await demoClient
         .from('postulaciones_sala')
         .select(`
           id_postulacion,
@@ -277,7 +277,7 @@ export const Participacion = () => {
   const cargarParticipantes = async (idPostulacion: number) => {
     setLoadingParticipantes(true);
     try {
-      const { data, error } = await supabase
+      const { data, error } = await demoClient
         .from('participantes_curso')
         .select('*')
         .eq('id_postulacion', idPostulacion);
@@ -315,7 +315,7 @@ export const Participacion = () => {
     setSubmittingParticipante(true);
     
     try {
-      const { data, error } = await supabase
+      const { data, error } = await demoClient
         .from('participantes_curso')
         .insert({
           id_postulacion: selectedPostulacion.id_postulacion,
@@ -413,7 +413,7 @@ export const Participacion = () => {
     setSubmitting(true);
     
     try {
-      const { data: postulacionData, error: postulacionError } = await supabase
+      const { data: postulacionData, error: postulacionError } = await demoClient
         .from('postulaciones_sala')
         .insert({
           id_sala: datosSala.id_sala,

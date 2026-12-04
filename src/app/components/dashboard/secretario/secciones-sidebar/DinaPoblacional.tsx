@@ -8,7 +8,7 @@ import {
   UserX, UserCog, UserCheck, MoveRight, Calendar, FileText
 } from 'lucide-react';
 import { cn } from '@/app/lib/utils';
-import { supabase } from '@/app/lib/supabaseClient';
+import { demoClient } from '@/app/lib/demoClient';
 import { useAuth } from '@/context/AuthContext';
 
 // ==================== TIPOS ====================
@@ -176,7 +176,7 @@ export const DinaPoblacional = () => {
     setLoading(true);
     setErrorMsg(null);
     try {
-      const { data: fichasData, error: fichasError } = await supabase
+      const { data: fichasData, error: fichasError } = await demoClient
         .from('censo_fichas')
         .select('*')
         .order('created_at', { ascending: false });
@@ -190,7 +190,7 @@ export const DinaPoblacional = () => {
       }
 
       const fichasIds = fichasData.map(f => f.id_ficha);
-      const { data: familiaresData, error: familiaresError } = await supabase
+      const { data: familiaresData, error: familiaresError } = await demoClient
         .from('censo_familiares')
         .select('*')
         .in('id_ficha', fichasIds);

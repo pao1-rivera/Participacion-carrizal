@@ -6,7 +6,7 @@ import {
   Save, AlertCircle, Plus, Trash2, MapPin, Target, Zap,
   X, PlusCircle, Loader2, Eye, Edit, Upload, FileCheck
 } from 'lucide-react';
-import { supabase } from '@/app/lib/supabaseClient';
+import { demoClient } from '@/app/lib/demoClient';
 import { useAuth } from '@/context/AuthContext';
 import { AlertModal } from '@/app/components/AlertModal';
 
@@ -56,12 +56,12 @@ interface ConsejoAca {
 const getSignedUrlFromPath = async (path: string | null, bucket: string = 'documentos_comuna'): Promise<string | null> => {
   if (!path) return null;
   let cleanPath = path;
-  if (path.includes('/storage/v1/object/public/')) {
+  if (path.includes('/demo-files/')) {
     const match = path.match(/\/storage\/v1\/object\/public\/[^/]+\/(.+)$/);
     if (match) cleanPath = match[1];
   }
   cleanPath = cleanPath.replace(/^\/+/, '');
-  const { data, error } = await supabase.storage
+  const { data, error } = await demoClient.storage
     .from(bucket)
     .createSignedUrl(cleanPath, 3600);
   if (error) {
@@ -191,7 +191,7 @@ export const AgendaC = () => {
   useEffect(() => {
     const fetchComuna = async () => {
       if (!user?.id) return;
-      const { data, error } = await supabase
+      const { data, error } = await demoClient
         .from('datos_comuna')
         .select('id_comuna')
         .or(`id_usuario.eq.${user.id},id_usuario_auxiliar.eq.${user.id}`)
@@ -211,7 +211,7 @@ export const AgendaC = () => {
     if (!comunaId) return;
     const fetchDataComuna = async () => {
       setLoadingComuna(true);
-      const { data: acaData, error: acaError } = await supabase
+      const { data: acaData, error: acaError } = await demoClient
         .from('aca_comuna')
         .select(`
           *,
@@ -233,7 +233,7 @@ export const AgendaC = () => {
         setSolucionesComuna(solucionesFormateadas);
       }
 
-      const { data: nudosData, error: nudosError } = await supabase
+      const { data: nudosData, error: nudosError } = await demoClient
         .from('nudos_criticos_comuna')
         .select('id_nudo_comuna, titulo, categoria_7t, descripcion, gravedad, familias_afectadas, personas_afectadas')
         .eq('id_comuna', comunaId);
@@ -249,7 +249,7 @@ export const AgendaC = () => {
   useEffect(() => {
     if (!comunaId) return;
     const fetchConsejos = async () => {
-      const { data: sectores } = await supabase
+      const { data: sectores } = await demoClient
         .from('sectores')
         .select('id_sector')
         .eq('id_datos_comuna', comunaId)
@@ -259,7 +259,7 @@ export const AgendaC = () => {
         return;
       }
       const sectorIds = sectores.map(s => s.id_sector);
-      const { data: consejosData } = await supabase
+      const { data: consejosData } = await demoClient
         .from('datos_consejo_comunal')
         .select('id_consejo, nombre_consejo')
         .in('id_sector', sectorIds);
@@ -275,7 +275,7 @@ export const AgendaC = () => {
     }
     const fetchSolucionesConsejo = async () => {
       setLoadingConsejo(true);
-      const { data, error } = await supabase
+      const { data, error } = await demoClient
         .from('aca')
         .select(`
           id_aca,
@@ -382,7 +382,7 @@ export const AgendaC = () => {
       'Confirmar eliminación',
       '¿Eliminar esta solución ACA? No se eliminará el nudo asociado.',
       async () => {
-        const { error } = await supabase
+        const { error } = await demoClient
           .from('aca_comuna')
           .delete()
           .eq('id_aca_comuna', id_aca_comuna);
@@ -402,7 +402,7 @@ export const AgendaC = () => {
     const fileExt = file.name.split('.').pop();
     const fileName = `acta_${Date.now()}_${Math.random().toString(36).substring(7)}.${fileExt}`;
     const filePath = `${comunaId}/nudos_criticos/${nudoId}/${fileName}`;
-    const { error } = await supabase.storage
+    const { error } = await demoClient.storage
       .from('documentos_comuna')
       .upload(filePath, file);
     if (error) throw error;
@@ -454,7 +454,7 @@ export const AgendaC = () => {
         justificacion_critico: formData.gravedad === 'Alto/Crítico' ? 'Justificación pendiente' : null,
         fotos_urls: []
       };
-      const { data, error } = await supabase
+      const { data, error } = await demoClient
         .from('nudos_criticos_comuna')
         .insert([nuevoNudo])
         .select()
@@ -470,7 +470,7 @@ export const AgendaC = () => {
       try {
         if (id_nudo !== null) {
   const actaPath = await uploadActa(actaFile, id_nudo);
-  await supabase.from('nudos_criticos_comuna').update({ acta_url: actaPath }).eq('id_nudo_comuna', id_nudo);
+  await demoClient.from('nudos_criticos_comuna').update({ acta_url: actaPath }).eq('id_nudo_comuna', id_nudo);
 }
       } catch (err) {
         showAlert('Error', 'No se pudo subir el acta', 'danger');
@@ -501,13 +501,13 @@ export const AgendaC = () => {
 
     let error: any = null;
     if (editModeComuna && editingIdComuna) {
-      const { error: updateError } = await supabase
+      const { error: updateError } = await demoClient
         .from('aca_comuna')
         .update(nuevaSolucion)
         .eq('id_aca_comuna', editingIdComuna);
       error = updateError;
     } else {
-      const { error: insertError } = await supabase
+      const { error: insertError } = await demoClient
         .from('aca_comuna')
         .insert([nuevaSolucion]);
       error = insertError;
@@ -517,7 +517,7 @@ export const AgendaC = () => {
       console.error('Error guardando solución ACA comuna:', error);
       showAlert('Error', 'No se pudo guardar la solución', 'danger');
     } else {
-      const { data: refreshed } = await supabase
+      const { data: refreshed } = await demoClient
         .from('aca_comuna')
         .select(`
           *,

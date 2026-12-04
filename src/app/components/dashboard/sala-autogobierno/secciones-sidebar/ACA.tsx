@@ -8,7 +8,7 @@ import {
   PieChart, MessageSquare, Edit, FileText, Eye, Calendar, UserCheck, Camera, ChevronRight
 } from 'lucide-react';
 import { cn } from "@/app/lib/utils";
-import { supabase } from "@/app/lib/supabaseClient";
+import { demoClient } from "@/app/lib/demoClient";
 import { useAuth } from "@/context/AuthContext";
 import { AlertModal } from "@/app/components/AlertModal";
 
@@ -213,7 +213,7 @@ export const ACA = ({ onNavigate }: ACAProps) => {
         return;
       }
       try {
-        const { data: salaData, error: salaError } = await supabase
+        const { data: salaData, error: salaError } = await demoClient
           .from('datos_sala_autogobierno')
           .select('id_comuna')
           .eq('id_usuario', user.id)
@@ -223,7 +223,7 @@ export const ACA = ({ onNavigate }: ACAProps) => {
 
         if (salaData?.id_comuna) {
           setComunaId(salaData.id_comuna);
-          const { data: comunaData } = await supabase
+          const { data: comunaData } = await demoClient
             .from('datos_comuna')
             .select('nombre_comuna')
             .eq('id_comuna', salaData.id_comuna)
@@ -234,7 +234,7 @@ export const ACA = ({ onNavigate }: ACAProps) => {
           setErrorComuna(null);
         } else {
           // Si no tiene sala, verificar si es responsable directo de comuna
-          const { data: comunaData, error: comunaError } = await supabase
+          const { data: comunaData, error: comunaError } = await demoClient
             .from('datos_comuna')
             .select('id_comuna, nombre_comuna')
             .eq('id_usuario', user.id)
@@ -264,7 +264,7 @@ export const ACA = ({ onNavigate }: ACAProps) => {
     if (!comunaId) return;
     const fetchConsejos = async () => {
       try {
-        const { data: sectores, error: sectoresError } = await supabase
+        const { data: sectores, error: sectoresError } = await demoClient
           .from('sectores')
           .select('id_sector')
           .eq('id_datos_comuna', comunaId)
@@ -272,7 +272,7 @@ export const ACA = ({ onNavigate }: ACAProps) => {
         if (sectoresError) throw sectoresError;
         if (!sectores || sectores.length === 0) { setConsejos([]); return; }
         const sectorIds = sectores.map(s => s.id_sector);
-        const { data: consejosData, error: consejosError } = await supabase
+        const { data: consejosData, error: consejosError } = await demoClient
           .from('datos_consejo_comunal')
           .select('id_consejo, nombre_consejo')
           .in('id_sector', sectorIds);
@@ -299,7 +299,7 @@ export const ACA = ({ onNavigate }: ACAProps) => {
       
       try {
         // 1. Cargar nudos de la comuna
-        const { data: nudosComuna, error: errorComuna } = await supabase
+        const { data: nudosComuna, error: errorComuna } = await demoClient
           .from('nudos_criticos_comuna')
           .select('*')
           .eq('id_comuna', comunaId)
@@ -332,7 +332,7 @@ export const ACA = ({ onNavigate }: ACAProps) => {
         // 2. Cargar nudos de todos los consejos
         if (consejos.length > 0) {
           const consejosIds = consejos.map(c => c.id_consejo);
-          const { data: nudosConsejos, error: errorConsejos } = await supabase
+          const { data: nudosConsejos, error: errorConsejos } = await demoClient
             .from('nudos_criticos')
             .select('*')
             .in('id_consejo', consejosIds)
@@ -388,7 +388,7 @@ export const ACA = ({ onNavigate }: ACAProps) => {
     const fetchSolucionesComuna = async () => {
       setLoadingSoluciones(true);
       try {
-        const { data: acaData, error: acaError } = await supabase
+        const { data: acaData, error: acaError } = await demoClient
           .from('aca_comuna')
           .select('*')
           .eq('id_comuna', comunaId)
@@ -404,7 +404,7 @@ export const ACA = ({ onNavigate }: ACAProps) => {
         const nudoIds = acaData.map((item: any) => item.id_nudo_comuna).filter(Boolean);
         let nudosMap = new Map();
         if (nudoIds.length > 0) {
-          const { data: nudosData, error: nudosError } = await supabase
+          const { data: nudosData, error: nudosError } = await demoClient
             .from('nudos_criticos_comuna')
             .select('id_nudo_comuna, titulo, categoria_7t, descripcion')
             .in('id_nudo_comuna', nudoIds);
@@ -446,7 +446,7 @@ export const ACA = ({ onNavigate }: ACAProps) => {
       
       try {
         // 1. Proyectos de la comuna
-        const { data: proyectosComuna, error: errorComuna } = await supabase
+        const { data: proyectosComuna, error: errorComuna } = await demoClient
           .from('proyectos_comuna')
           .select('*')
           .eq('id_comuna', comunaId)
@@ -493,7 +493,7 @@ export const ACA = ({ onNavigate }: ACAProps) => {
         // 2. Proyectos de consejos
         if (consejos.length > 0) {
           const consejosIds = consejos.map(c => c.id_consejo);
-          const { data: proyectosConsejos, error: errorConsejos } = await supabase
+          const { data: proyectosConsejos, error: errorConsejos } = await demoClient
             .from('proyectos')
             .select('*')
             .in('id_consejo', consejosIds)
@@ -560,7 +560,7 @@ export const ACA = ({ onNavigate }: ACAProps) => {
   const getSignedUrl = async (filePath: string, tipo: 'comuna' | 'consejo'): Promise<string | null> => {
     try {
       const bucketName = tipo === 'comuna' ? 'documentos_comuna' : 'documentos_consejos';
-      const { data, error } = await supabase.storage.from(bucketName).createSignedUrl(filePath, 60);
+      const { data, error } = await demoClient.storage.from(bucketName).createSignedUrl(filePath, 60);
       if (error) {
         console.error('Error al firmar URL:', error);
         showAlert('Error al acceder al documento', `No se pudo generar el enlace. Verifique que el archivo exista en el bucket "${bucketName}".`, 'danger');
@@ -1115,7 +1115,7 @@ const ProyectoDetailModal = ({ isOpen, onClose, proyecto }: { isOpen: boolean; o
     if (!path || typeof path !== 'string') return null;
     
     // Si es una URL pública completa, extraer la parte después del bucket
-    // Ejemplo: https://.../storage/v1/object/public/rendiciones_comuna/15/proyectos/11/acta.pdf
+    // Ejemplo: https://.../demo-files/rendiciones_comuna/15/proyectos/11/acta.pdf
     // -> 15/proyectos/11/acta.pdf
     const match = path.match(/\/storage\/v1\/object\/public\/[^/]+\/(.*)/);
     if (match) {
@@ -1136,7 +1136,7 @@ const ProyectoDetailModal = ({ isOpen, onClose, proyecto }: { isOpen: boolean; o
     try {
       // 🔥 Bucket correcto: consejo -> proyectos_docs, comuna -> rendiciones_comuna
       const bucketName = tipo === 'comuna' ? 'rendiciones_comuna' : 'proyectos_docs';
-      const { data, error } = await supabase.storage.from(bucketName).createSignedUrl(normalized, 60);
+      const { data, error } = await demoClient.storage.from(bucketName).createSignedUrl(normalized, 60);
       if (error) {
         console.error(`Error al firmar URL en bucket ${bucketName}:`, error);
         return null;

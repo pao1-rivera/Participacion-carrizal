@@ -7,7 +7,7 @@ import {
   User, CreditCard, Trash2, ChevronLeft, Loader2
 } from "lucide-react";
 import { cn } from "@/app/lib/utils";
-import { supabase } from "@/app/lib/supabaseClient";
+import { demoClient } from "@/app/lib/demoClient";
 import { useAuth } from "@/context/AuthContext";
 
 interface ProyectoComunaSimple {
@@ -71,7 +71,7 @@ export const ProrrogaModalC = ({
   useEffect(() => {
     const fetchComunaId = async () => {
       if (!user?.id) return;
-      const { data, error } = await supabase
+      const { data, error } = await demoClient
         .from('datos_comuna')
         .select('id_comuna')
         .eq('id_usuario', user.id)
@@ -85,7 +85,7 @@ export const ProrrogaModalC = ({
   useEffect(() => {
     const fetchVoceros = async () => {
       if (!isOpen || !comunaId) return;
-      const { data, error } = await supabase
+      const { data, error } = await demoClient
         .from('voceros_comuna')
         .select('id_voceroc, nombre_completo, cedula')
         .eq('id_comuna', comunaId)
@@ -178,18 +178,18 @@ export const ProrrogaModalC = ({
     const fileExt = file.name.split('.').pop();
     const fileName = `${Date.now()}_${Math.random().toString(36).substring(7)}.${fileExt}`;
     const filePath = `comuna_${comunaId}/prorrogas/${folder}/${fileName}`;
-    const { error } = await supabase.storage.from('rendiciones_comuna').upload(filePath, file);
+    const { error } = await demoClient.storage.from('rendiciones_comuna').upload(filePath, file);
     if (error) {
       console.error("Error subiendo archivo:", error);
       return null;
     }
-    const { data } = supabase.storage.from('rendiciones_comuna').getPublicUrl(filePath);
+    const { data } = demoClient.storage.from('rendiciones_comuna').getPublicUrl(filePath);
     return data.publicUrl;
   };
 
   const deleteOldFile = async (filePath: string | null) => {
     if (!filePath) return;
-    const { error } = await supabase.storage.from('rendiciones_comuna').remove([filePath]);
+    const { error } = await demoClient.storage.from('rendiciones_comuna').remove([filePath]);
     if (error) console.error("Error eliminando archivo antiguo:", error);
   };
 
@@ -246,7 +246,7 @@ export const ProrrogaModalC = ({
       }
 
       if (editMode && initialData?.id_solicitud) {
-        const { error: updateError } = await supabase
+        const { error: updateError } = await demoClient
           .from('solicitudes_prorroga_comuna')
           .update({
             motivo,
@@ -263,7 +263,7 @@ export const ProrrogaModalC = ({
           onProrrogaAccepted({ id_proyecto: selectedProyecto.id_proyecto_comuna, nombre: selectedProyecto.nombre, codigo: selectedProyecto.codigo });
         }
       } else {
-        const { error: insertError } = await supabase
+        const { error: insertError } = await demoClient
           .from('solicitudes_prorroga_comuna')
           .insert({
             id_proyecto_comuna: selectedProyecto.id_proyecto_comuna,

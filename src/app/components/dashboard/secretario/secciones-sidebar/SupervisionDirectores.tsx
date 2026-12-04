@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '@/app/lib/utils';
-import { supabase } from '@/app/lib/supabaseClient';
+import { demoClient } from '@/app/lib/demoClient';
 import { useAuth } from '@/context/AuthContext';
 import { AlertModal } from '@/app/components/AlertModal';
 
@@ -86,7 +86,7 @@ const getSignedUrlReporte = async (path: string): Promise<string | null> => {
   if (!path) return null;
   if (path.startsWith('http')) return path;
   try {
-    const { data, error } = await supabase.storage
+    const { data, error } = await demoClient.storage
       .from('reportes_direccion')
       .createSignedUrl(path, 3600);
     if (error) {
@@ -151,9 +151,9 @@ const DireccionDetalleVista = ({ direction, onBack }: { direction: Direccion; on
       try {
         const rolEsperado = Object.keys(DIRECTOR_CONFIG).find(key => DIRECTOR_CONFIG[key].name === direction.name);
         if (rolEsperado) {
-          const { data: rolData } = await supabase.from('rol_usuario').select('id_rol').eq('nombre_rol', rolEsperado).maybeSingle();
+          const { data: rolData } = await demoClient.from('rol_usuario').select('id_rol').eq('nombre_rol', rolEsperado).maybeSingle();
           if (rolData) {
-            const { data: perfiles } = await supabase.from('perfil_usuario').select('id_usuario').eq('id_rol', rolData.id_rol);
+            const { data: perfiles } = await demoClient.from('perfil_usuario').select('id_usuario').eq('id_rol', rolData.id_rol);
             setUserIds(perfiles?.map(p => p.id_usuario) || []);
           }
         }
@@ -161,24 +161,24 @@ const DireccionDetalleVista = ({ direction, onBack }: { direction: Direccion; on
         let statsData: any = {};
         switch (direction.tableKey) {
           case 'comunas':
-            const { count: totalConsejos } = await supabase.from('datos_consejo_comunal').select('*', { count: 'exact', head: true });
-            const { data: validados } = await supabase.from('datos_consejo_comunal').select('estatus_validacion');
+            const { count: totalConsejos } = await demoClient.from('datos_consejo_comunal').select('*', { count: 'exact', head: true });
+            const { data: validados } = await demoClient.from('datos_consejo_comunal').select('estatus_validacion');
             statsData = { totalConsejos, aprobados: validados?.filter(v => v.estatus_validacion === 'APROBADO').length || 0,  rechazados: validados?.filter(v => v.estatus_validacion === 'RECHAZADO').length || 0 };
             break;
           case 'digitalizacion':
-            const { count: totalRegistros } = await supabase.from('analfabetismo_digital').select('*', { count: 'exact', head: true });
-            const { data: internetData } = await supabase.from('analfabetismo_digital').select('posee_internet, nivel_tecnologico, interes_capacitacion');
+            const { count: totalRegistros } = await demoClient.from('analfabetismo_digital').select('*', { count: 'exact', head: true });
+            const { data: internetData } = await demoClient.from('analfabetismo_digital').select('posee_internet, nivel_tecnologico, interes_capacitacion');
             statsData = { totalRegistros, sinInternet: internetData?.filter(i => i.posee_internet?.toLowerCase() === 'no').length || 0, nivelIntermedioAvanzado: internetData?.filter(i => i.nivel_tecnologico?.toLowerCase().startsWith('intermedio') || i.nivel_tecnologico?.toLowerCase().startsWith('avanzado')).length || 0, interesados: internetData?.filter(i => i.interes_capacitacion?.toLowerCase() === 'si').length || 0 };
             break;
           case 'adulto_mayor':
-            const { count: totalAdultos } = await supabase.from('adultos_mayores').select('*', { count: 'exact', head: true });
-            const { data: generos } = await supabase.from('adultos_mayores').select('genero, convivencia, enfermedad_cronica');
+            const { count: totalAdultos } = await demoClient.from('adultos_mayores').select('*', { count: 'exact', head: true });
+            const { data: generos } = await demoClient.from('adultos_mayores').select('genero, convivencia, enfermedad_cronica');
             statsData = { totalAdultos, femenino: generos?.filter(g => g.genero?.toLowerCase() === 'femenino').length || 0, masculino: generos?.filter(g => g.genero?.toLowerCase() === 'masculino').length || 0, vivenSolos: generos?.filter(g => g.convivencia === 'Solo/a').length || 0, conEnfermedad: generos?.filter(g => g.enfermedad_cronica === 'SI').length || 0 };
             break;
           case 'planificacion':
-            const { count: totalCursos } = await supabase.from('cursos').select('*', { count: 'exact', head: true });
-            const { count: totalParticipantes } = await supabase.from('participantes_curso').select('*', { count: 'exact', head: true });
-            const { count: totalFacilitadores } = await supabase.from('facilitadores').select('*', { count: 'exact', head: true });
+            const { count: totalCursos } = await demoClient.from('cursos').select('*', { count: 'exact', head: true });
+            const { count: totalParticipantes } = await demoClient.from('participantes_curso').select('*', { count: 'exact', head: true });
+            const { count: totalFacilitadores } = await demoClient.from('facilitadores').select('*', { count: 'exact', head: true });
             statsData = { totalCursos, totalParticipantes, totalFacilitadores };
             break;
         }
@@ -192,7 +192,7 @@ const DireccionDetalleVista = ({ direction, onBack }: { direction: Direccion; on
     if (!accesoPermitido || userIds.length === 0) return;
     const fetchReportes = async () => {
       try {
-        let query = supabase.from('reportes_direccion').select('*').order('created_at', { ascending: false });
+        let query = demoClient.from('reportes_direccion').select('*').order('created_at', { ascending: false });
         if (esRolSuperior) query = query.in('id_usuario', userIds);
         else query = query.eq('id_usuario', currentUser?.id || '');
         const { data } = await query;
@@ -209,14 +209,14 @@ const DireccionDetalleVista = ({ direction, onBack }: { direction: Direccion; on
       try {
         const startDate = formatDate(currentWeekStart);
         const endDate = formatDate(weekEnd);
-        let query = supabase.from('planificacion_semanal').select('*').gte('fecha_ejecucion', startDate).lte('fecha_ejecucion', endDate).order('fecha_ejecucion', { ascending: true }).order('hora', { ascending: true });
+        let query = demoClient.from('planificacion_semanal').select('*').gte('fecha_ejecucion', startDate).lte('fecha_ejecucion', endDate).order('fecha_ejecucion', { ascending: true }).order('hora', { ascending: true });
         if (userIds.length > 0) query = query.in('id_usuario', userIds);
         else { setPlanificacion([]); setObjetivos([]); setLoadingAgenda(false); return; }
         const { data: planData } = await query;
         setPlanificacion(planData || []);
         const cumplidas = (planData || []).filter(p => p.cumplido === true).length;
         setCumplimientoGlobal(planData?.length ? (cumplidas / planData.length) * 100 : 0);
-        const { data: objData } = await supabase.from('planificacion_objetivos_semana').select('*').eq('semana_inicio', startDate).maybeSingle();
+        const { data: objData } = await demoClient.from('planificacion_objetivos_semana').select('*').eq('semana_inicio', startDate).maybeSingle();
         setObjetivos(objData ? [objData] : []);
       } catch (err) { console.error(err); } finally { setLoadingAgenda(false); }
     };
@@ -448,17 +448,17 @@ export const SupervisionDirectores = () => {
       setCargando(true);
       try {
         const rolesNombres = Object.keys(DIRECTOR_CONFIG);
-        const { data: rolesData } = await supabase.from('rol_usuario').select('id_rol, nombre_rol').in('nombre_rol', rolesNombres);
+        const { data: rolesData } = await demoClient.from('rol_usuario').select('id_rol, nombre_rol').in('nombre_rol', rolesNombres);
         if (!rolesData) return;
         const direccionesTemp: Direccion[] = [];
         for (const rol of rolesData) {
           const config = DIRECTOR_CONFIG[rol.nombre_rol];
           if (!config) continue;
-          const { data: perfiles } = await supabase.from('perfil_usuario').select('id_usuario, nombre, apellido').eq('id_rol', rol.id_rol);
+          const { data: perfiles } = await demoClient.from('perfil_usuario').select('id_usuario, nombre, apellido').eq('id_rol', rol.id_rol);
           if (!perfiles || perfiles.length === 0) continue;
           const director = perfiles[0];
           const nombreCompleto = `${director.nombre} ${director.apellido}`;
-          const { data: tareas } = await supabase.from('planificacion_semanal').select('cumplido').eq('id_usuario', director.id_usuario);
+          const { data: tareas } = await demoClient.from('planificacion_semanal').select('cumplido').eq('id_usuario', director.id_usuario);
           const total = tareas?.length || 0;
           const completadas = tareas?.filter(t => t.cumplido === true).length || 0;
           const progreso = total > 0 ? (completadas / total) * 100 : 0;
@@ -478,10 +478,10 @@ export const SupervisionDirectores = () => {
     if (direcciones.length === 0) return;
     setSolicitandoReporte(true);
     try {
-      const { data: { user: currentUser } } = await supabase.auth.getUser();
+      const { data: { user: currentUser } } = await demoClient.auth.getUser();
       if (!currentUser) throw new Error('No autenticado');
       const solicitudes = direcciones.map(d => ({ id_usuario: d.directorId, solicitado_por: currentUser.id, estado: 'pendiente' }));
-      const { error } = await supabase.from('solicitudes_reportes').insert(solicitudes);
+      const { error } = await demoClient.from('solicitudes_reportes').insert(solicitudes);
       if (error) throw error;
       showAlert('Solicitud enviada', 'Se ha solicitado a todos los directores que envíen los reportes semanales.', 'success');
     } catch (err) {

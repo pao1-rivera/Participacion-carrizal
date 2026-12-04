@@ -14,7 +14,7 @@ import {
   Home,
 } from "lucide-react";
 import { cn } from "@/app/lib/utils";
-import { supabase } from "@/app/lib/supabaseClient";
+import { demoClient } from "@/app/lib/demoClient";
 import { AlertModal } from "../../../AlertModal";
 
 interface SolicitudValidacion {
@@ -89,9 +89,9 @@ export const Validacion = () => {
     try {
       // Obtener todas las instancias
       const [consejosRes, comunasRes, salasRes] = await Promise.all([
-        supabase.from("datos_consejo_comunal").select("*"),
-        supabase.from("datos_comuna").select("*"),
-        supabase.from("datos_sala_autogobierno").select("*"),
+        demoClient.from("datos_consejo_comunal").select("*"),
+        demoClient.from("datos_comuna").select("*"),
+        demoClient.from("datos_sala_autogobierno").select("*"),
       ]);
 
       const userIds: string[] = [];
@@ -138,7 +138,7 @@ export const Validacion = () => {
         { email: string; nombre_completo: string; activo: boolean }
       > = {};
       if (userIds.length > 0) {
-        const { data: perfiles, error: perfilesError } = await supabase
+        const { data: perfiles, error: perfilesError } = await demoClient
           .from("perfil_usuario")
           .select("id_usuario, email, nombre, apellido, activo")
           .in("id_usuario", userIds);
@@ -200,7 +200,7 @@ export const Validacion = () => {
   const handleAprobar = async (solicitud: SolicitudValidacion) => {
     setUpdatingId(solicitud.id_instancia);
     try {
-      const { data, error: fnError } = await supabase.functions.invoke(
+      const { data, error: fnError } = await demoClient.functions.invoke(
         "validate-user",
         {
           body: {
@@ -250,7 +250,7 @@ export const Validacion = () => {
 
     setUpdatingId(solicitud.id_instancia);
     try {
-      const { data, error: fnError } = await supabase.functions.invoke(
+      const { data, error: fnError } = await demoClient.functions.invoke(
         "validate-user",
         {
           body: {

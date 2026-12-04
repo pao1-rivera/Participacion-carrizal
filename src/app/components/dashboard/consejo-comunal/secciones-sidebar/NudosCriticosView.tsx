@@ -7,7 +7,7 @@ import {
   AlertCircle, Building2, Activity, CheckCircle2, Construction, X, Plus, Edit,
   Trash2, Eye, Loader2, Upload, FileText, MapPin, Navigation, FileCheck
 } from "lucide-react";
-import { supabase } from "@/app/lib/supabaseClient";
+import { demoClient } from "@/app/lib/demoClient";
 import { useAuth } from "@/context/AuthContext";
 import { cn } from "@/app/lib/utils";
 import { AlertModal } from "@/app/components/AlertModal";
@@ -229,7 +229,7 @@ const getSignedUrlFromStorage = async (storedPath: string | null, bucketName: st
   }
 
   try {
-    const { data, error } = await supabase.storage
+    const { data, error } = await demoClient.storage
       .from(bucket)
       .createSignedUrl(cleanPath, 3600);
     if (error) {
@@ -257,7 +257,7 @@ const deleteFilesFromStorage = async (filePaths: string[], bucketName: string = 
     relativePaths.push(clean.replace(/^\/+/, ''));
   }
   if (relativePaths.length === 0) return;
-  const { error } = await supabase.storage.from(bucketName).remove(relativePaths);
+  const { error } = await demoClient.storage.from(bucketName).remove(relativePaths);
   if (error) console.error('Error eliminando archivos:', error.message);
 };
 
@@ -352,7 +352,7 @@ export const NudosCriticosView = () => {
   useEffect(() => {
     const fetchConsejoId = async () => {
       if (!user?.id) return;
-      const { data, error } = await supabase
+      const { data, error } = await demoClient
         .from('datos_consejo_comunal')
         .select('id_consejo')
         .or(`id_usuario.eq.${user.id},id_usuario_auxiliar.eq.${user.id}`)
@@ -375,7 +375,7 @@ export const NudosCriticosView = () => {
     if (!consejoId) return;
     const fetchNudos = async () => {
       setLoading(true);
-      const { data, error } = await supabase
+      const { data, error } = await demoClient
         .from('nudos_criticos')
         .select('*')
         .eq('id_consejo', consejoId)
@@ -390,7 +390,7 @@ export const NudosCriticosView = () => {
   useEffect(() => {
     if (selectedNudo?.id_proyecto) {
       setCargandoProyecto(true);
-      supabase
+      demoClient
         .from('proyectos')
         .select('codigo, nombre')
         .eq('id_proyecto', selectedNudo.id_proyecto)
@@ -407,7 +407,7 @@ export const NudosCriticosView = () => {
 
   const fetchProyectosDisponibles = async (nudo: Nudo) => {
     if (!consejoId) return;
-    const { data, error } = await supabase
+    const { data, error } = await demoClient
       .from('proyectos')
       .select('id_proyecto, nombre, codigo, estado')
       .eq('id_consejo', consejoId)
@@ -423,13 +423,13 @@ export const NudosCriticosView = () => {
 
   const linkProjectToNudo = async () => {
     if (!linkingNudo) return;
-    const { error } = await supabase
+    const { error } = await demoClient
       .from('nudos_criticos')
       .update({ id_proyecto: selectedProjectId || null })
       .eq('id_nudo', linkingNudo.id_nudo);
     if (error) showAlert('Error', 'No se pudo vincular el proyecto', 'danger');
     else {
-      const { data: nudoActualizado } = await supabase
+      const { data: nudoActualizado } = await demoClient
         .from('nudos_criticos')
         .select('*')
         .eq('id_nudo', linkingNudo.id_nudo)
@@ -450,7 +450,7 @@ export const NudosCriticosView = () => {
       const fileExt = file.name.split('.').pop();
       const fileName = `${Date.now()}_${Math.random().toString(36).substring(7)}.${fileExt}`;
       const filePath = `${consejoId}/nudos_criticos/${nudoId}/${fileName}`;
-      const { error } = await supabase.storage.from(bucketName).upload(filePath, file);
+      const { error } = await demoClient.storage.from(bucketName).upload(filePath, file);
       if (error) {
         console.error('Error subiendo foto:', error);
         throw new Error(`Error al subir foto: ${error.message}`);
@@ -466,13 +466,13 @@ export const NudosCriticosView = () => {
     const fileExt = file.name.split('.').pop();
     const fileName = `${Date.now()}_acta_nudo_${nudoId}.${fileExt}`;
     const filePath = `${consejoId}/nudos_criticos/${nudoId}/${fileName}`;
-    const { error } = await supabase.storage.from(bucketName).upload(filePath, file);
+    const { error } = await demoClient.storage.from(bucketName).upload(filePath, file);
     if (error) throw new Error(`Error al subir acta: ${error.message}`);
     return filePath;
   };
 
   const eliminarArchivosAntiguos = async (nudoId: number) => {
-    const { data: nudoActual } = await supabase
+    const { data: nudoActual } = await demoClient
       .from('nudos_criticos')
       .select('fotos_urls, acta_url')
       .eq('id_nudo', nudoId)
@@ -554,7 +554,7 @@ export const NudosCriticosView = () => {
         if (nudo.acta_url) {
           await deleteFilesFromStorage([nudo.acta_url]);
         }
-        const { error } = await supabase
+        const { error } = await demoClient
           .from('nudos_criticos')
           .delete()
           .eq('id_nudo', nudo.id_nudo);
@@ -583,7 +583,7 @@ export const NudosCriticosView = () => {
     try {
       let savedId: number | null = null;
       if (editMode && editingNudoId) {
-        const { error: updateError } = await supabase
+        const { error: updateError } = await demoClient
           .from('nudos_criticos')
           .update({
             titulo: formData.titulo,
@@ -629,10 +629,10 @@ export const NudosCriticosView = () => {
         if (newFotosPaths.length > 0) updateData.fotos_urls = newFotosPaths;
         if (newActaPath) updateData.acta_url = newActaPath;
         if (Object.keys(updateData).length > 0) {
-          await supabase.from('nudos_criticos').update(updateData).eq('id_nudo', savedId);
+          await demoClient.from('nudos_criticos').update(updateData).eq('id_nudo', savedId);
         }
       } else {
-        const { data, error: insertError } = await supabase
+        const { data, error: insertError } = await demoClient
           .from('nudos_criticos')
           .insert({
             id_consejo: consejoId,
@@ -665,11 +665,11 @@ export const NudosCriticosView = () => {
         if (newFotosPaths.length > 0) updateData.fotos_urls = newFotosPaths;
         if (newActaPath) updateData.acta_url = newActaPath;
         if (Object.keys(updateData).length > 0) {
-          await supabase.from('nudos_criticos').update(updateData).eq('id_nudo', savedId);
+          await demoClient.from('nudos_criticos').update(updateData).eq('id_nudo', savedId);
         }
       }
 
-      const { data: refreshed } = await supabase
+      const { data: refreshed } = await demoClient
         .from('nudos_criticos')
         .select('*')
         .eq('id_consejo', consejoId)

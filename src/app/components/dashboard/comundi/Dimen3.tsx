@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '@/app/lib/utils';
-import { supabase } from '@/app/lib/supabaseClient';
+import { demoClient } from '@/app/lib/demoClient';
 
 import 'leaflet/dist/leaflet.css';
 
@@ -192,7 +192,7 @@ const VisorGeografico = () => {
       const allPoints: LocationPoint[] = [];
 
       // 1. Comunas
-      const { data: comunas, error: errComunas } = await supabase
+      const { data: comunas, error: errComunas } = await demoClient
         .from('datos_comuna')
         .select(`
           id_comuna,
@@ -228,7 +228,7 @@ const VisorGeografico = () => {
       }
 
       // 2. Consejos comunales
-      const { data: consejos, error: errConsejos } = await supabase
+      const { data: consejos, error: errConsejos } = await demoClient
         .from('datos_consejo_comunal')
         .select(`
           id_consejo,
@@ -264,7 +264,7 @@ const VisorGeografico = () => {
       }
 
       // 3. Salas de autogobierno (desde ubicacion_sala)
-      const { data: ubicacionesSalas, error: errUbicSalas } = await supabase
+      const { data: ubicacionesSalas, error: errUbicSalas } = await demoClient
         .from('ubicacion_sala')
         .select(`
           id_ubicacion_sala,
@@ -276,7 +276,7 @@ const VisorGeografico = () => {
       if (errUbicSalas) console.error("Error ubicacion_sala:", errUbicSalas);
       if (ubicacionesSalas && ubicacionesSalas.length > 0) {
         const comunaIds = ubicacionesSalas.map(u => u.id_comuna);
-        const { data: salasInfo, error: errSalasInfo } = await supabase
+        const { data: salasInfo, error: errSalasInfo } = await demoClient
           .from('datos_sala_autogobierno')
           .select('id_sala, nombre_sala, id_comuna')
           .in('id_comuna', comunaIds);
@@ -656,7 +656,7 @@ const CensoDinamico = () => {
       const allPeople: Persona[] = [];
 
       // Fichas principales - Seleccionar columnas reales
-      const { data: fichas, error: errorFichas } = await supabase
+      const { data: fichas, error: errorFichas } = await demoClient
         .from('censo_fichas')
         .select('id_ficha, nombres, apellidos, cedula, edad, sexo, enfermedad, cne, gas, cantidad_bombonas, sistema_electrico, misiones');
       
@@ -716,7 +716,7 @@ const CensoDinamico = () => {
       }
 
       // Familiares
-      const { data: familiares, error: errorFamiliares } = await supabase
+      const { data: familiares, error: errorFamiliares } = await demoClient
         .from('censo_familiares')
         .select('id_familiar, nombre_familiar, apellido_familiar, cedula, edad, sexo, enfermedad, cne');
       

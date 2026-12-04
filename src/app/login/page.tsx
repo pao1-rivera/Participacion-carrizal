@@ -6,6 +6,21 @@ import Link from 'next/link';
 import { useAuth } from '@/context/AuthContext';
 import { motion } from 'framer-motion';
 import { Lock, Mail, Eye, EyeOff } from 'lucide-react';
+import { DEMO_ACCOUNTS, DEMO_PASSWORD } from '@/app/lib/demoAccounts';
+
+const roleLabels: Record<string, string> = {
+  admin: 'Administración',
+  super_admin: 'Superadministración',
+  alcaldesa: 'Alcaldía',
+  secretario: 'Secretaría',
+  vocero_cc: 'Consejo comunal',
+  vocero_c: 'Comuna',
+  coordinador_s: 'Sala de autogobierno',
+  planificacion: 'Planificación',
+  digitalizacion: 'Digitalización',
+  direcomunas: 'Dirección de comunas',
+  adultomayor: 'Adulto mayor',
+};
 
 const LoginPage = () => {
   const [email, setEmail] = useState('');
@@ -48,15 +63,15 @@ const LoginPage = () => {
           <ul className="space-y-4">
             <li className="flex items-start gap-3">
               <div className="w-5 h-5 rounded-full bg-brand-primary shrink-0 flex items-center justify-center text-[10px] font-bold">✓</div>
-              <span className="text-white text-sm">Validación RBAC de perfiles reales</span>
+              <span className="text-white text-sm">Acceso de demostración por perfil</span>
             </li>
             <li className="flex items-start gap-3">
               <div className="w-5 h-5 rounded-full bg-brand-primary shrink-0 flex items-center justify-center text-[10px] font-bold">✓</div>
-              <span className="text-white text-sm">Vinculación administrativa directa</span>
+              <span className="text-white text-sm">Paneles con datos locales de ejemplo</span>
             </li>
             <li className="flex items-start gap-3">
               <div className="w-5 h-5 rounded-full bg-brand-primary shrink-0 flex items-center justify-center text-[10px] font-bold">✓</div>
-              <span className="text-white text-sm">Monitoreo de gestión en tiempo real</span>
+              <span className="text-white text-sm">Cambios guardados en este navegador</span>
             </li>
           </ul>
         </div>
@@ -148,7 +163,7 @@ const LoginPage = () => {
                   </div>
                   <div className="text-right mt-2">
                     <Link href="/forgot-password" className="text-xs font-semibold text-brand-primary hover:underline">
-                      ¿Olvidó su Contraseña?
+                    Recuperación deshabilitada en demo
                     </Link>
                   </div>
                 </div>
@@ -163,12 +178,40 @@ const LoginPage = () => {
               </button>
 
               <p className="text-center mt-2 text-[11px] font-semibold text-slate-700 uppercase tracking-wide">
-                ¿Requiere una cuenta?{' '}
+                ¿Necesita crear una cuenta?{' '}
                 <Link href="/register" className="text-brand-primary hover:underline decoration-2 underline-offset-2">
                   Solicite su registro aquí
                 </Link>
               </p>
             </form>
+
+            <details className="mt-6 border-t border-slate-200 pt-4">
+              <summary className="cursor-pointer text-center text-sm font-bold text-brand-primary">
+                Ver usuarios demo de los paneles
+              </summary>
+              <p className="mt-3 text-center text-xs text-slate-600">
+                Contraseña común: <strong>{DEMO_PASSWORD}</strong>
+              </p>
+              <div className="mt-3 max-h-52 space-y-2 overflow-y-auto">
+                {DEMO_ACCOUNTS.map((account) => (
+                  <button
+                    key={account.email}
+                    type="button"
+                    onClick={() => {
+                      setEmail(account.email);
+                      setPassword(account.password);
+                    }}
+                    className="flex w-full items-center justify-between rounded-lg bg-white/80 px-3 py-2 text-left text-xs hover:bg-emerald-50"
+                  >
+                    <span className="font-medium text-slate-800">{roleLabels[account.role]}</span>
+                    <span className="text-slate-500">{account.email}</span>
+                  </button>
+                ))}
+              </div>
+              <p className="mt-3 text-center text-[10px] text-slate-500">
+                Demo local: los cambios se guardan únicamente en este navegador.
+              </p>
+            </details>
           </div>
         </motion.div>
       </div>

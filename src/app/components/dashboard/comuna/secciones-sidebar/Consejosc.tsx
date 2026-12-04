@@ -7,7 +7,7 @@ import {
   Eye, AlertCircle, Loader2, Calendar, User, Phone, IdCard
 } from "lucide-react";
 import { cn } from "@/app/lib/utils";
-import { supabase } from "@/app/lib/supabaseClient";
+import { demoClient } from "@/app/lib/demoClient";
 import { useAuth } from "@/context/AuthContext";
 import { AlertModal } from "@/app/components/AlertModal";
 
@@ -81,7 +81,7 @@ const getSignedUrlFromPublicUrl = async (storedPath: string | null): Promise<str
   relativePath = relativePath.replace(/^\/+/, '');
 
   try {
-    const { data, error } = await supabase.storage
+    const { data, error } = await demoClient.storage
       .from(bucketName)
       .createSignedUrl(relativePath, 60);
     if (error) {
@@ -192,7 +192,7 @@ export const Consejosc = () => {
   useEffect(() => {
     const fetchComuna = async () => {
       if (!user?.id) return;
-      const { data, error } = await supabase
+      const { data, error } = await demoClient
         .from('datos_comuna')
         .select('id_comuna')
         .or(`id_usuario.eq.${user.id},id_usuario_auxiliar.eq.${user.id}`)
@@ -210,7 +210,7 @@ export const Consejosc = () => {
     if (!comunaId) return;
     const fetchConsejos = async () => {
       setLoading(true);
-      const { data: sectores } = await supabase
+      const { data: sectores } = await demoClient
         .from('sectores')
         .select('id_sector')
         .eq('id_datos_comuna', comunaId)
@@ -221,7 +221,7 @@ export const Consejosc = () => {
         return;
       }
       const sectorIds = sectores.map(s => s.id_sector);
-      const { data: consejosData, error } = await supabase
+      const { data: consejosData, error } = await demoClient
         .from('datos_consejo_comunal')
         .select('*')
         .in('id_sector', sectorIds)
@@ -248,7 +248,7 @@ export const Consejosc = () => {
 
     // Cargar voceros (sin cambios)
     const fetchVoceros = async () => {
-      const { data, error } = await supabase
+      const { data, error } = await demoClient
         .from('voceros')
         .select('*')
         .eq('id_consejo', selectedConsejo.id_consejo)
@@ -265,7 +265,7 @@ export const Consejosc = () => {
         return;
       }
       setLoadingResponsable(true);
-      const { data: perfil, error } = await supabase
+      const { data: perfil, error } = await demoClient
         .from('perfil_usuario')
         .select('nombre, apellido, cedula, telefono')
         .eq('id_usuario', selectedConsejo.id_usuario)
@@ -293,7 +293,7 @@ export const Consejosc = () => {
         return;
       }
       setLoadingAuxiliar(true);
-      const { data: perfil, error } = await supabase
+      const { data: perfil, error } = await demoClient
         .from('perfil_usuario')
         .select('nombre, apellido, cedula, telefono')
         .eq('id_usuario', selectedConsejo.id_usuario_auxiliar)

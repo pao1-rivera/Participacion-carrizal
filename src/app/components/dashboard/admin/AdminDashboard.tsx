@@ -27,7 +27,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ user, onLogout }
   const [liveLogConsole, setLiveLogConsole] = useState<string[]>([
     "[SYSTEM] Inicializando módulo de telemetría municipal...",
     "[DATABASE] Conexión establecida con PostgreSQL en Cloud Run.",
-    "[SECURITY] Políticas de cifrado de autenticación Supabase cargadas.",
+    "[SECURITY] Políticas de cifrado de autenticación demoClient cargadas.",
     "[INTEGRATION] Portal SITUR en línea (Sincronización en 24h)."
   ]);
 

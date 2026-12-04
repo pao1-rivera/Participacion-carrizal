@@ -7,7 +7,7 @@ import {
   X, Loader2, Edit, Trash2, AlertCircle, Upload
 } from 'lucide-react';
 import { cn } from '@/app/lib/utils';
-import { supabase } from '@/app/lib/supabaseClient';
+import { demoClient } from '@/app/lib/demoClient';
 import { useAuth } from '@/context/AuthContext';
 import { AlertModal } from "@/app/components/AlertModal";
 
@@ -79,8 +79,8 @@ export const AsambleasG = () => {
     let path = typeof value === 'string' ? value : '';
     if (!path) return null;
     
-    // Buscar patrones típicos de URL pública de Supabase
-    // Ejemplo: https://project.supabase.co/storage/v1/object/public/documentos_comunas/15/asambleas/10/foto.png
+    // Buscar patrones típicos de URL pública de demoClient
+    // Ejemplo: demo-files/documentos_comunas/15/asambleas/10/foto.png
     const match = path.match(/\/storage\/v1\/object\/public\/[^/]+\/(.+)$/);
     if (match) {
       return match[1]; // Devuelve la parte después del bucket
@@ -105,7 +105,7 @@ export const AsambleasG = () => {
       return null;
     }
     try {
-      const { data, error } = await supabase.storage
+      const { data, error } = await demoClient.storage
         .from(bucket)
         .createSignedUrl(normalized, 3600); // 1 hora
       if (error) {
@@ -127,7 +127,7 @@ export const AsambleasG = () => {
         setLoading(false);
         return;
       }
-      const { data: consejoData } = await supabase
+      const { data: consejoData } = await demoClient
         .from('datos_consejo_comunal')
         .select('id_consejo')
         .or(`id_usuario.eq.${user.id},id_usuario_auxiliar.eq.${user.id}`)
@@ -137,7 +137,7 @@ export const AsambleasG = () => {
         setUserTipo('consejo');
         return;
       }
-      const { data: comunaData } = await supabase
+      const { data: comunaData } = await demoClient
         .from('datos_comuna')
         .select('id_comuna')
         .eq('id_usuario', user.id)
@@ -156,13 +156,13 @@ export const AsambleasG = () => {
   const cargarAsambleas = useCallback(async () => {
     setLoading(true);
     try {
-      const { data: consejoAsambleas, error: err1 } = await supabase
+      const { data: consejoAsambleas, error: err1 } = await demoClient
         .from('asambleas')
         .select('*')
         .order('fecha', { ascending: false });
       if (err1) throw err1;
 
-      const { data: comunaAsambleas, error: err2 } = await supabase
+      const { data: comunaAsambleas, error: err2 } = await demoClient
         .from('asambleas_comuna')
         .select('*')
         .order('fecha', { ascending: false });
@@ -238,7 +238,7 @@ export const AsambleasG = () => {
     if (!file) return null;
     const ext = file.name.split('.').pop();
     const fileName = `${folder}/${Date.now()}_${Math.random().toString(36).substring(2, 8)}.${ext}`;
-    const { error } = await supabase.storage.from(bucket).upload(fileName, file, {
+    const { error } = await demoClient.storage.from(bucket).upload(fileName, file, {
       cacheControl: '3600',
       upsert: false
     });
@@ -296,13 +296,13 @@ export const AsambleasG = () => {
       if (editingItem) {
         // Actualizar
         if (editingItem.tabla === 'consejo') {
-          const { error } = await supabase
+          const { error } = await demoClient
             .from('asambleas')
             .update(payload)
             .eq('id_asamblea', editingItem.id_real);
           if (error) throw error;
         } else {
-          const { error } = await supabase
+          const { error } = await demoClient
             .from('asambleas_comuna')
             .update(payload)
             .eq('id_asamblea', editingItem.id_real);
@@ -312,12 +312,12 @@ export const AsambleasG = () => {
       } else {
         // Crear nueva
         if (userTipo === 'consejo' && consejoId) {
-          const { error } = await supabase
+          const { error } = await demoClient
             .from('asambleas')
             .insert([{ ...payload, id_consejo: consejoId }]);
           if (error) throw error;
         } else if (userTipo === 'comuna' && comunaId) {
-          const { error } = await supabase
+          const { error } = await demoClient
             .from('asambleas_comuna')
             .insert([{ ...payload, id_comuna: comunaId }]);
           if (error) throw error;
@@ -341,9 +341,9 @@ export const AsambleasG = () => {
     const confirmDelete = async () => {
       try {
         if (item.tabla === 'consejo') {
-          await supabase.from('asambleas').delete().eq('id_asamblea', item.id_real);
+          await demoClient.from('asambleas').delete().eq('id_asamblea', item.id_real);
         } else {
-          await supabase.from('asambleas_comuna').delete().eq('id_asamblea', item.id_real);
+          await demoClient.from('asambleas_comuna').delete().eq('id_asamblea', item.id_real);
         }
         showAlert('Eliminado', 'Asamblea eliminada correctamente', 'success');
         cargarAsambleas();

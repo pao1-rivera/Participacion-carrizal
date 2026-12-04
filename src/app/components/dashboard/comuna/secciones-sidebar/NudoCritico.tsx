@@ -6,7 +6,7 @@ import {
   AlertCircle, Building2, Activity, Construction, X, Plus, Edit,
   Trash2, Eye, Loader2, Users, FileText, MapPin, Navigation, ImageIcon, FileCheck
 } from "lucide-react";
-import { supabase } from "@/app/lib/supabaseClient";
+import { demoClient } from "@/app/lib/demoClient";
 import { useAuth } from "@/context/AuthContext";
 import { cn } from "@/app/lib/utils";
 import { AlertModal } from "@/app/components/AlertModal";
@@ -243,7 +243,7 @@ export const NudoCritico = () => {
         setLoading(false);
         return;
       }
-      const { data, error } = await supabase
+      const { data, error } = await demoClient
         .from('datos_comuna')
         .select('id_comuna')
         .or(`id_usuario.eq.${user.id},id_usuario_auxiliar.eq.${user.id}`)
@@ -264,14 +264,14 @@ export const NudoCritico = () => {
   useEffect(() => {
     if (!comunaId || noComuna) return;
     const fetchConsejos = async () => {
-      const { data: sectores } = await supabase
+      const { data: sectores } = await demoClient
         .from('sectores')
         .select('id_sector')
         .eq('id_datos_comuna', comunaId)
         .eq('activo', true);
       if (!sectores?.length) { setConsejos([]); return; }
       const sectorIds = sectores.map(s => s.id_sector);
-      const { data: consejosData } = await supabase
+      const { data: consejosData } = await demoClient
         .from('datos_consejo_comunal')
         .select('id_consejo, nombre_consejo')
         .in('id_sector', sectorIds);
@@ -285,7 +285,7 @@ export const NudoCritico = () => {
     if (!comunaId || noComuna) return;
     const fetchNudosComuna = async () => {
       setLoadingComuna(true);
-      const { data, error } = await supabase
+      const { data, error } = await demoClient
         .from('nudos_criticos_comuna')
         .select('*')
         .eq('id_comuna', comunaId)
@@ -305,7 +305,7 @@ export const NudoCritico = () => {
     }
     const fetchNudosConsejo = async () => {
       setLoadingConsejo(true);
-      const { data, error } = await supabase
+      const { data, error } = await demoClient
         .from('nudos_criticos')
         .select('*')
         .eq('id_consejo', selectedConsejoId)
@@ -329,7 +329,7 @@ export const NudoCritico = () => {
       const fileExt = file.name.split('.').pop();
       const fileName = `${Date.now()}_${Math.random().toString(36).substring(7)}.${fileExt}`;
       const filePath = `${prefix}/${fileName}`;
-      const { error } = await supabase.storage.from(bucketName).upload(filePath, file);
+      const { error } = await demoClient.storage.from(bucketName).upload(filePath, file);
       if (error) continue;
       uploadedPaths.push(filePath);
     }
@@ -345,7 +345,7 @@ export const NudoCritico = () => {
     const fileExt = file.name.split('.').pop();
     const fileName = `acta_${Date.now()}_${Math.random().toString(36).substring(7)}.${fileExt}`;
     const filePath = `${prefix}/${fileName}`;
-    const { error } = await supabase.storage.from(bucketName).upload(filePath, file);
+    const { error } = await demoClient.storage.from(bucketName).upload(filePath, file);
     if (error) throw error;
     return filePath;
   };
@@ -354,13 +354,13 @@ export const NudoCritico = () => {
     if (!paths.length) return;
     const bucketName = tipo === 'comuna' ? 'documentos_comuna' : 'documentos_consejos';
     for (const path of paths) {
-      await supabase.storage.from(bucketName).remove([path]);
+      await demoClient.storage.from(bucketName).remove([path]);
     }
   };
 
   const getSignedUrl = async (filePath: string, tipo: 'comuna' | 'consejo'): Promise<string | null> => {
     const bucketName = tipo === 'comuna' ? 'documentos_comuna' : 'documentos_consejos';
-    const { data, error } = await supabase.storage.from(bucketName).createSignedUrl(filePath, 60);
+    const { data, error } = await demoClient.storage.from(bucketName).createSignedUrl(filePath, 60);
     if (error) return null;
     return data.signedUrl;
   };
@@ -422,11 +422,11 @@ export const NudoCritico = () => {
     showConfirm('Eliminar nudo', '¿Eliminar este nudo crítico? También se borrarán archivos.', async () => {
       try {
         if (type === 'comuna') {
-          const { error } = await supabase.from('nudos_criticos_comuna').delete().eq('id_nudo_comuna', (nudo as NudoComuna).id_nudo_comuna);
+          const { error } = await demoClient.from('nudos_criticos_comuna').delete().eq('id_nudo_comuna', (nudo as NudoComuna).id_nudo_comuna);
           if (error) throw error;
           setNudosComuna(prev => prev.filter(n => n.id_nudo_comuna !== (nudo as NudoComuna).id_nudo_comuna));
         } else {
-          const { error } = await supabase.from('nudos_criticos').delete().eq('id_nudo', (nudo as NudoConsejo).id_nudo);
+          const { error } = await demoClient.from('nudos_criticos').delete().eq('id_nudo', (nudo as NudoConsejo).id_nudo);
           if (error) throw error;
           setNudosConsejo(prev => prev.filter(n => n.id_nudo !== (nudo as NudoConsejo).id_nudo));
         }
@@ -483,22 +483,22 @@ export const NudoCritico = () => {
     if (currentType === 'comuna') {
       if (!comunaId) { showAlert('Error', 'Comuna no encontrada', 'danger'); setSaving(false); return; }
       if (editMode && editingId) {
-        const { error: updError } = await supabase.from('nudos_criticos_comuna').update(baseData).eq('id_nudo_comuna', editingId);
+        const { error: updError } = await demoClient.from('nudos_criticos_comuna').update(baseData).eq('id_nudo_comuna', editingId);
         error = updError;
         savedId = editingId;
       } else {
-        const { data, error: insError } = await supabase.from('nudos_criticos_comuna').insert([{ ...baseData, id_comuna: comunaId }]).select().single();
+        const { data, error: insError } = await demoClient.from('nudos_criticos_comuna').insert([{ ...baseData, id_comuna: comunaId }]).select().single();
         error = insError;
         if (data) savedId = data.id_nudo_comuna;
       }
     } else {
       if (!currentConsejoId) { showAlert('Selecciona un consejo', '', 'warning'); setSaving(false); return; }
       if (editMode && editingId) {
-        const { error: updError } = await supabase.from('nudos_criticos').update(baseData).eq('id_nudo', editingId);
+        const { error: updError } = await demoClient.from('nudos_criticos').update(baseData).eq('id_nudo', editingId);
         error = updError;
         savedId = editingId;
       } else {
-        const { data, error: insError } = await supabase.from('nudos_criticos').insert([{ ...baseData, id_consejo: currentConsejoId }]).select().single();
+        const { data, error: insError } = await demoClient.from('nudos_criticos').insert([{ ...baseData, id_consejo: currentConsejoId }]).select().single();
         error = insError;
         if (data) savedId = data.id_nudo;
       }
@@ -525,18 +525,18 @@ export const NudoCritico = () => {
     if (finalActa !== existingActaPath) updateData.acta_url = finalActa;
     if (Object.keys(updateData).length) {
       if (currentType === 'comuna') {
-        await supabase.from('nudos_criticos_comuna').update(updateData).eq('id_nudo_comuna', savedId);
+        await demoClient.from('nudos_criticos_comuna').update(updateData).eq('id_nudo_comuna', savedId);
       } else {
-        await supabase.from('nudos_criticos').update(updateData).eq('id_nudo', savedId);
+        await demoClient.from('nudos_criticos').update(updateData).eq('id_nudo', savedId);
       }
     }
 
     // Recargar listas
     if (currentType === 'comuna') {
-      const { data } = await supabase.from('nudos_criticos_comuna').select('*').eq('id_comuna', comunaId).order('created_at', { ascending: false });
+      const { data } = await demoClient.from('nudos_criticos_comuna').select('*').eq('id_comuna', comunaId).order('created_at', { ascending: false });
       if (data) setNudosComuna(data);
     } else {
-      const { data } = await supabase.from('nudos_criticos').select('*').eq('id_consejo', currentConsejoId!).order('created_at', { ascending: false });
+      const { data } = await demoClient.from('nudos_criticos').select('*').eq('id_consejo', currentConsejoId!).order('created_at', { ascending: false });
       if (data) setNudosConsejo(data);
     }
 

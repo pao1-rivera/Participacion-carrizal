@@ -21,7 +21,7 @@ import {
   FileCheck
 } from "lucide-react";
 import { cn } from "@/app/lib/utils";
-import { supabase } from "@/app/lib/supabaseClient";
+import { demoClient } from "@/app/lib/demoClient";
 import { useAuth } from "@/context/AuthContext";
 import { AlertModal } from "@/app/components/AlertModal";
 import "leaflet/dist/leaflet.css";
@@ -241,7 +241,7 @@ export const UbicacionG = ({ onBack, onNavigate }: UbicacionGProps) => {
       setError(null);
       
       try {
-        const { data: sala, error: salaError } = await supabase
+        const { data: sala, error: salaError } = await demoClient
           .from('datos_sala_autogobierno')
           .select('id_comuna')
           .eq('id_usuario', user.id)
@@ -257,7 +257,7 @@ export const UbicacionG = ({ onBack, onNavigate }: UbicacionGProps) => {
         
         const idComuna = sala.id_comuna;
         
-        const { data: comunaNombreRow, error: comunaError } = await supabase
+        const { data: comunaNombreRow, error: comunaError } = await demoClient
           .from('datos_comuna')
           .select('nombre_comuna')
           .eq('id_comuna', idComuna)
@@ -265,13 +265,13 @@ export const UbicacionG = ({ onBack, onNavigate }: UbicacionGProps) => {
         if (comunaError) throw comunaError;
         const nombreComuna = comunaNombreRow?.nombre_comuna || "Comuna sin nombre";
         
-        const { data: ubicacionComuna, error: ubicacionError } = await supabase
+        const { data: ubicacionComuna, error: ubicacionError } = await demoClient
           .from('ubicacion_comuna')
           .select('*')
           .eq('id_comuna', idComuna)
           .maybeSingle();
         
-        const { data: salaUbic, error: salaUbicError } = await supabase
+        const { data: salaUbic, error: salaUbicError } = await demoClient
           .from('ubicacion_sala')
           .select('*')
           .eq('id_comuna', idComuna)
@@ -309,7 +309,7 @@ export const UbicacionG = ({ onBack, onNavigate }: UbicacionGProps) => {
           }
         }
         
-        const { data: sectores, error: sectoresError } = await supabase
+        const { data: sectores, error: sectoresError } = await demoClient
           .from('sectores')
           .select('id_sector')
           .eq('id_datos_comuna', idComuna)
@@ -319,7 +319,7 @@ export const UbicacionG = ({ onBack, onNavigate }: UbicacionGProps) => {
         let consejosList: { id_consejo: number; nombre_consejo: string }[] = [];
         if (sectores && sectores.length > 0) {
           const sectorIds = sectores.map(s => s.id_sector);
-          const { data: consejos, error: consejosError } = await supabase
+          const { data: consejos, error: consejosError } = await demoClient
             .from('datos_consejo_comunal')
             .select('id_consejo, nombre_consejo')
             .in('id_sector', sectorIds);
@@ -329,7 +329,7 @@ export const UbicacionG = ({ onBack, onNavigate }: UbicacionGProps) => {
         
         if (consejosList.length > 0) {
           const consejoIds = consejosList.map(c => c.id_consejo);
-          const { data: ubicaciones, error: ubicacionesError } = await supabase
+          const { data: ubicaciones, error: ubicacionesError } = await demoClient
             .from('ubicacion_consejo')
             .select('*')
             .in('id_consejo', consejoIds);
@@ -422,7 +422,7 @@ export const UbicacionG = ({ onBack, onNavigate }: UbicacionGProps) => {
         enlace_maps: enlaceMaps,
       };
       
-      const { data: existing } = await supabase
+      const { data: existing } = await demoClient
         .from('ubicacion_sala')
         .select('id_ubicacion_sala')
         .eq('id_comuna', comunaData.id_comuna)
@@ -430,13 +430,13 @@ export const UbicacionG = ({ onBack, onNavigate }: UbicacionGProps) => {
       
       let error;
       if (existing) {
-        const { error: updateError } = await supabase
+        const { error: updateError } = await demoClient
           .from('ubicacion_sala')
           .update(ubicacionData)
           .eq('id_comuna', comunaData.id_comuna);
         error = updateError;
       } else {
-        const { error: insertError } = await supabase
+        const { error: insertError } = await demoClient
           .from('ubicacion_sala')
           .insert([ubicacionData]);
         error = insertError;
@@ -447,7 +447,7 @@ export const UbicacionG = ({ onBack, onNavigate }: UbicacionGProps) => {
       setIsRegistered(true);
       showAlert("Éxito", "Ubicación de la sala guardada correctamente.", "success");
       
-      const { data: refreshed } = await supabase
+      const { data: refreshed } = await demoClient
         .from('ubicacion_sala')
         .select('*')
         .eq('id_comuna', comunaData.id_comuna)

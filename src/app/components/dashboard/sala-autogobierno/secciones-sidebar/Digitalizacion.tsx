@@ -8,7 +8,7 @@ import {
   Users, Loader2, Search, Eye, HelpCircle, Briefcase, Wifi, TrendingUp
 } from "lucide-react";
 import { cn } from "@/app/lib/utils";
-import { supabase } from "@/app/lib/supabaseClient";
+import { demoClient } from "@/app/lib/demoClient";
 import { useAuth } from "@/context/AuthContext";
 import { AlertModal } from "@/app/components/AlertModal";
 
@@ -434,7 +434,7 @@ export const Digitalizacion = ({ onNavigate }: DigitalizacionProps) => {
     if (!user?.id) return;
     const fetchSalaData = async () => {
       setLoadingData(true);
-      const { data: sala } = await supabase
+      const { data: sala } = await demoClient
         .from('datos_sala_autogobierno')
         .select('id_comuna')
         .eq('id_usuario', user.id)
@@ -442,7 +442,7 @@ export const Digitalizacion = ({ onNavigate }: DigitalizacionProps) => {
       
       if (sala?.id_comuna) {
         setComunaId(sala.id_comuna);
-        const { data: sectores } = await supabase
+        const { data: sectores } = await demoClient
           .from('sectores')
           .select('id_sector')
           .eq('id_datos_comuna', sala.id_comuna)
@@ -450,7 +450,7 @@ export const Digitalizacion = ({ onNavigate }: DigitalizacionProps) => {
         
         if (sectores && sectores.length) {
           const sectorIds = sectores.map(s => s.id_sector);
-          const { data: consejosData } = await supabase
+          const { data: consejosData } = await demoClient
             .from('datos_consejo_comunal')
             .select('id_consejo, nombre_consejo')
             .in('id_sector', sectorIds);
@@ -467,7 +467,7 @@ export const Digitalizacion = ({ onNavigate }: DigitalizacionProps) => {
   const fetchRegistros = useCallback(async () => {
     if (!comunaId) return;
     setLoadingRegistros(true);
-    const { data, error } = await supabase
+    const { data, error } = await demoClient
       .from('analfabetismo_digital')
       .select('*')
       .eq('id_comuna', comunaId)
@@ -518,7 +518,7 @@ export const Digitalizacion = ({ onNavigate }: DigitalizacionProps) => {
     };
 
     // Insertar con .select() para obtener el registro insertado y detectar errores
-    const { data, error } = await supabase
+    const { data, error } = await demoClient
       .from('analfabetismo_digital')
       .insert([payload])
       .select();

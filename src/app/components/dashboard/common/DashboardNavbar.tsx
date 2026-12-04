@@ -4,7 +4,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Bell, Menu, LogOut, Settings, ExternalLink, User, CheckCircle, Circle } from 'lucide-react';
 import { UserBase } from '@/types';
 import { motion, AnimatePresence } from 'framer-motion';
-import { supabase } from "@/app/lib/supabaseClient";
+import { demoClient } from "@/app/lib/demoClient";
 import { useAuth } from "@/context/AuthContext";
 import { useRouter } from 'next/navigation';
 
@@ -35,12 +35,12 @@ const getSignedUrlFromPublicUrl = async (storedPath: string | null): Promise<str
   const bucketName = 'profile-photos';
   let cleanPath = storedPath;
   if (storedPath.includes('http')) {
-    const searchString = `/storage/v1/object/public/${bucketName}/`;
+    const searchString = `/demo-files/${bucketName}/`;
     const pathStart = storedPath.indexOf(searchString);
     if (pathStart !== -1) cleanPath = storedPath.substring(pathStart + searchString.length);
   }
   cleanPath = cleanPath.startsWith('/') ? cleanPath.substring(1) : cleanPath;
-  const { data, error } = await supabase.storage.from(bucketName).createSignedUrl(cleanPath, 3600);
+  const { data, error } = await demoClient.storage.from(bucketName).createSignedUrl(cleanPath, 3600);
   if (error) return null;
   return data.signedUrl;
 };
@@ -72,7 +72,7 @@ export const DashboardNavbar: React.FC<DashboardNavbarProps> = ({
     if (!userId) return null;
 
     // Buscar primero como usuario principal
-    let { data, error } = await supabase
+    let { data, error } = await demoClient
       .from('datos_consejo_comunal')
       .select('id_consejo, nombre_consejo, id_usuario, id_usuario_auxiliar')
       .eq('id_usuario', userId)
@@ -80,7 +80,7 @@ export const DashboardNavbar: React.FC<DashboardNavbarProps> = ({
 
     // Si no se encontró, buscar como auxiliar
     if (!data && !error) {
-      const { data: auxData } = await supabase
+      const { data: auxData } = await demoClient
         .from('datos_consejo_comunal')
         .select('id_consejo, nombre_consejo, id_usuario, id_usuario_auxiliar')
         .eq('id_usuario_auxiliar', userId)
@@ -95,7 +95,7 @@ export const DashboardNavbar: React.FC<DashboardNavbarProps> = ({
     if (!userId) return null;
 
     // Buscar como usuario principal
-    let { data, error } = await supabase
+    let { data, error } = await demoClient
       .from('datos_comuna')
       .select('*')
       .eq('id_usuario', userId)
@@ -103,7 +103,7 @@ export const DashboardNavbar: React.FC<DashboardNavbarProps> = ({
 
     // Si no, buscar como auxiliar
     if (!data && !error) {
-      const { data: auxData } = await supabase
+      const { data: auxData } = await demoClient
         .from('datos_comuna')
         .select('*')
         .eq('id_usuario_auxiliar', userId)
@@ -132,7 +132,7 @@ export const DashboardNavbar: React.FC<DashboardNavbarProps> = ({
   // ========== CARGAR FOTO DE PERFIL ==========
   const fetchProfilePhoto = useCallback(async () => {
     if (!authUser?.id) return;
-    const { data, error } = await supabase
+    const { data, error } = await demoClient
       .from('perfil_usuario')
       .select('avatar_url')
       .eq('id_usuario', authUser.id)
@@ -293,7 +293,7 @@ export const DashboardNavbar: React.FC<DashboardNavbarProps> = ({
 
   const checkVoceroConsejoRifVencimiento = async (idConsejo: number) => {
     if (!idConsejo) return [];
-    const { data: voceros, error } = await supabase
+    const { data: voceros, error } = await demoClient
       .from('voceros')
       .select('id_vocero, nombre_completo, rif_fecha_vencimiento')
       .eq('id_consejo', idConsejo);
@@ -321,7 +321,7 @@ export const DashboardNavbar: React.FC<DashboardNavbarProps> = ({
 
   const checkVoceroConsejoMissingDocuments = async (idConsejo: number) => {
     if (!idConsejo) return [];
-    const { data: voceros, error } = await supabase
+    const { data: voceros, error } = await demoClient
       .from('voceros')
       .select('id_vocero, nombre_completo, rif_url, cedula_url')
       .eq('id_consejo', idConsejo);
@@ -352,7 +352,7 @@ export const DashboardNavbar: React.FC<DashboardNavbarProps> = ({
 
   const checkVocerosConsejoVencimiento = async (idConsejo: number) => {
     if (!idConsejo) return [];
-    const { data: consejoData, error } = await supabase
+    const { data: consejoData, error } = await demoClient
       .from('datos_consejo_comunal')
       .select('fecha_vencimiento_voceros')
       .eq('id_consejo', idConsejo)
@@ -423,7 +423,7 @@ export const DashboardNavbar: React.FC<DashboardNavbarProps> = ({
 
   const checkVoceroComunaRifVencimiento = async (idComuna: number) => {
     if (!idComuna) return [];
-    const { data: voceros, error } = await supabase
+    const { data: voceros, error } = await demoClient
       .from('voceros_comuna')
       .select('id_voceroc, nombre_completo, rif_fecha_vencimiento')
       .eq('id_comuna', idComuna);
@@ -451,7 +451,7 @@ export const DashboardNavbar: React.FC<DashboardNavbarProps> = ({
 
   const checkVoceroComunaMissingDocuments = async (idComuna: number) => {
     if (!idComuna) return [];
-    const { data: voceros, error } = await supabase
+    const { data: voceros, error } = await demoClient
       .from('voceros_comuna')
       .select('id_voceroc, nombre_completo, rif_url, cedula_url')
       .eq('id_comuna', idComuna);
@@ -526,7 +526,7 @@ export const DashboardNavbar: React.FC<DashboardNavbarProps> = ({
 
   const checkResponsableRifVencimiento = async (idComuna: number) => {
     if (!idComuna) return [];
-    const { data: responsables, error } = await supabase
+    const { data: responsables, error } = await demoClient
       .from('responsables_gestion_comuna')
       .select('id_responsable, nombre_g, apellido_g, rif_fecha_vencimiento')
       .eq('id_comuna', idComuna);
@@ -554,7 +554,7 @@ export const DashboardNavbar: React.FC<DashboardNavbarProps> = ({
 
   const checkResponsableMissingDocuments = async (idComuna: number) => {
     if (!idComuna) return [];
-    const { data: responsables, error } = await supabase
+    const { data: responsables, error } = await demoClient
       .from('responsables_gestion_comuna')
       .select('id_responsable, nombre_g, apellido_g, rif_url, cedula_url')
       .eq('id_comuna', idComuna);
@@ -594,7 +594,7 @@ export const DashboardNavbar: React.FC<DashboardNavbarProps> = ({
   };
 
   const checkSalaInfraestructura = async (idSala: number) => {
-    const { data: infra, error } = await supabase
+    const { data: infra, error } = await demoClient
       .from('infraestructura_sala')
       .select('id_infraestructura')
       .eq('id_sala', idSala)
@@ -613,7 +613,7 @@ export const DashboardNavbar: React.FC<DashboardNavbarProps> = ({
   };
 
   const checkSalaEquipos = async (idSala: number) => {
-    const { data: infra, error } = await supabase
+    const { data: infra, error } = await demoClient
       .from('infraestructura_sala')
       .select('equipos_funcionales, estado_hardware')
       .eq('id_sala', idSala)
@@ -645,7 +645,7 @@ export const DashboardNavbar: React.FC<DashboardNavbarProps> = ({
 
   // ========== FUNCIONES PARA DIRECTORES ==========
   const checkSalasInactivas = async () => {
-    const { data: salas, error } = await supabase
+    const { data: salas, error } = await demoClient
       .from('datos_sala_autogobierno')
       .select('id_sala, nombre_sala, estatus');
     
@@ -663,7 +663,7 @@ export const DashboardNavbar: React.FC<DashboardNavbarProps> = ({
   };
 
   const checkConsejosDocumentosFaltantes = async () => {
-    const { data: consejos, error } = await supabase
+    const { data: consejos, error } = await demoClient
       .from('datos_consejo_comunal')
       .select('id_consejo, nombre_consejo, acta_constitutiva_url, rif_url');
     
@@ -689,7 +689,7 @@ export const DashboardNavbar: React.FC<DashboardNavbarProps> = ({
   };
 
   const checkComunasDocumentosFaltantes = async () => {
-    const { data: comunas, error } = await supabase
+    const { data: comunas, error } = await demoClient
       .from('datos_comuna')
       .select('id_comuna, nombre_comuna, certificado_cuenta_url, rif_url, carta_fundacional_url');
     
@@ -719,7 +719,7 @@ export const DashboardNavbar: React.FC<DashboardNavbarProps> = ({
     const vencimientos = [];
     const hoy = new Date();
     
-    const { data: consejos } = await supabase
+    const { data: consejos } = await demoClient
       .from('datos_consejo_comunal')
       .select('id_consejo, nombre_consejo, fecha_vencimiento_rif');
     
@@ -737,7 +737,7 @@ export const DashboardNavbar: React.FC<DashboardNavbarProps> = ({
       }
     }
     
-    const { data: comunas } = await supabase
+    const { data: comunas } = await demoClient
       .from('datos_comuna')
       .select('id_comuna, nombre_comuna, fecha_vencimiento_rif');
     
@@ -763,7 +763,7 @@ export const DashboardNavbar: React.FC<DashboardNavbarProps> = ({
     const semanaAtras = new Date();
     semanaAtras.setDate(semanaAtras.getDate() - 7);
     
-    const { data: nuevasSalas } = await supabase
+    const { data: nuevasSalas } = await demoClient
       .from('datos_sala_autogobierno')
       .select('id_sala, nombre_sala, created_at')
       .gte('created_at', semanaAtras.toISOString());
@@ -781,7 +781,7 @@ export const DashboardNavbar: React.FC<DashboardNavbarProps> = ({
       });
     }
     
-    const { data: nuevasComunas } = await supabase
+    const { data: nuevasComunas } = await demoClient
       .from('datos_comuna')
       .select('id_comuna, nombre_comuna, created_at')
       .gte('created_at', semanaAtras.toISOString());
@@ -799,7 +799,7 @@ export const DashboardNavbar: React.FC<DashboardNavbarProps> = ({
       });
     }
     
-    const { data: nuevosConsejos } = await supabase
+    const { data: nuevosConsejos } = await demoClient
       .from('datos_consejo_comunal')
       .select('id_consejo, nombre_consejo, created_at')
       .gte('created_at', semanaAtras.toISOString());
@@ -821,13 +821,13 @@ export const DashboardNavbar: React.FC<DashboardNavbarProps> = ({
   };
 
   const checkSalasSinEvaluar = async () => {
-    const { data: salasConInfra } = await supabase
+    const { data: salasConInfra } = await demoClient
       .from('infraestructura_sala')
       .select('id_sala');
     
     const salasConInfraIds = salasConInfra?.map(s => s.id_sala) || [];
     
-    const { data: todasSalas } = await supabase
+    const { data: todasSalas } = await demoClient
       .from('datos_sala_autogobierno')
       .select('id_sala, nombre_sala');
     
@@ -849,7 +849,7 @@ export const DashboardNavbar: React.FC<DashboardNavbarProps> = ({
     const semanaAtras = new Date();
     semanaAtras.setDate(semanaAtras.getDate() - 7);
     
-    const { data: nuevosNudos } = await supabase
+    const { data: nuevosNudos } = await demoClient
       .from('nudos_criticos')
       .select('id_nudo, titulo, created_at')
       .gte('created_at', semanaAtras.toISOString())
@@ -868,7 +868,7 @@ export const DashboardNavbar: React.FC<DashboardNavbarProps> = ({
       });
     }
     
-    const { data: nuevosProyectos } = await supabase
+    const { data: nuevosProyectos } = await demoClient
       .from('proyectos')
       .select('id_proyecto, nombre, created_at')
       .gte('created_at', semanaAtras.toISOString())
@@ -887,7 +887,7 @@ export const DashboardNavbar: React.FC<DashboardNavbarProps> = ({
       });
     }
     
-    const { data: nuevasRendiciones } = await supabase
+    const { data: nuevasRendiciones } = await demoClient
       .from('rendiciones')
       .select('id_rendicion, created_at')
       .gte('created_at', semanaAtras.toISOString())
@@ -913,7 +913,7 @@ export const DashboardNavbar: React.FC<DashboardNavbarProps> = ({
     const semanaAtras = new Date();
     semanaAtras.setDate(semanaAtras.getDate() - 7);
     
-    const { data: nuevosRegistros } = await supabase
+    const { data: nuevosRegistros } = await demoClient
       .from('analfabetismo_digital')
       .select('id_registro, nombre, apellido, created_at')
       .gte('created_at', semanaAtras.toISOString())
@@ -936,7 +936,7 @@ export const DashboardNavbar: React.FC<DashboardNavbarProps> = ({
     const semanaAtras = new Date();
     semanaAtras.setDate(semanaAtras.getDate() - 7);
     
-    const { data: nuevosRegistros, error } = await supabase
+    const { data: nuevosRegistros, error } = await demoClient
       .from('adultos_mayores')
       .select('id_adulto, nombre, apellido, created_at')
       .gte('created_at', semanaAtras.toISOString())
@@ -959,7 +959,7 @@ export const DashboardNavbar: React.FC<DashboardNavbarProps> = ({
     const semanaAtras = new Date();
     semanaAtras.setDate(semanaAtras.getDate() - 7);
     
-    const { data: nuevosCursos, error } = await supabase
+    const { data: nuevosCursos, error } = await demoClient
       .from('cursos')
       .select('id_cursos, titulo, tipo, created_at')
       .gte('created_at', semanaAtras.toISOString())
@@ -982,7 +982,7 @@ export const DashboardNavbar: React.FC<DashboardNavbarProps> = ({
     const semanaAtras = new Date();
     semanaAtras.setDate(semanaAtras.getDate() - 7);
     
-    const { data: respuestas } = await supabase
+    const { data: respuestas } = await demoClient
       .from('soporte')
       .select('id_soporte, problema, respuesta, fecha_respuesta')
       .not('respuesta', 'is', null)
@@ -1005,7 +1005,7 @@ export const DashboardNavbar: React.FC<DashboardNavbarProps> = ({
     const semanaAtras = new Date();
     semanaAtras.setDate(semanaAtras.getDate() - 7);
     
-    const { data: nuevosConsejos, error } = await supabase
+    const { data: nuevosConsejos, error } = await demoClient
       .from('datos_consejo_comunal')
       .select('id_consejo, nombre_consejo, created_at, estatus_validacion')
       .or('estatus_validacion.is.null,estatus_validacion.eq.PENDIENTE')
@@ -1030,7 +1030,7 @@ export const DashboardNavbar: React.FC<DashboardNavbarProps> = ({
 
   const checkNuevasRespuestasSoporte = async (userId: string) => {
     if (!userId) return [];
-    const { data: tickets, error } = await supabase
+    const { data: tickets, error } = await demoClient
       .from('soporte')
       .select('id_soporte, problema, respuesta, estatus, fecha_respuesta, updated_at')
       .eq('id_usuario', userId)
@@ -1273,7 +1273,7 @@ export const DashboardNavbar: React.FC<DashboardNavbarProps> = ({
           });
 
           // Obtener voceros
-          const { data: voceros } = await supabase
+          const { data: voceros } = await demoClient
             .from('voceros')
             .select('*')
             .eq('id_consejo', idConsejo);
@@ -1352,7 +1352,7 @@ export const DashboardNavbar: React.FC<DashboardNavbarProps> = ({
             });
           });
 
-          const { data: responsables } = await supabase
+          const { data: responsables } = await demoClient
             .from('responsables_gestion_comuna')
             .select('*')
             .eq('id_comuna', idComuna);
@@ -1381,7 +1381,7 @@ export const DashboardNavbar: React.FC<DashboardNavbarProps> = ({
             });
           }
 
-          const { data: vocerosComuna } = await supabase
+          const { data: vocerosComuna } = await demoClient
             .from('voceros_comuna')
             .select('*')
             .eq('id_comuna', idComuna);
@@ -1423,7 +1423,7 @@ export const DashboardNavbar: React.FC<DashboardNavbarProps> = ({
     // NOTIFICACIONES PARA SALA DE AUTOGOBIERNO
     else if (esSala) {
       try {
-        const { data: salaData } = await supabase
+        const { data: salaData } = await demoClient
           .from('datos_sala_autogobierno')
           .select('*')
           .eq('id_usuario', authUser.id)
@@ -1507,7 +1507,7 @@ export const DashboardNavbar: React.FC<DashboardNavbarProps> = ({
     let channel: any;
     
     if (esDirectorComunas) {
-      channel = supabase
+      channel = demoClient
         .channel('dashboard-notifications-director-comunas')
         .on('postgres_changes', { event: '*', schema: 'public', table: 'datos_sala_autogobierno' }, () => fetchNotifications())
         .on('postgres_changes', { event: '*', schema: 'public', table: 'datos_consejo_comunal' }, () => fetchNotifications())
@@ -1521,7 +1521,7 @@ export const DashboardNavbar: React.FC<DashboardNavbarProps> = ({
         .on('postgres_changes', { event: '*', schema: 'public', table: 'soporte' }, () => fetchNotifications())
         .subscribe();
     } else if (esDirectorDigitalizacion) {
-      channel = supabase
+      channel = demoClient
         .channel('dashboard-notifications-director')
         .on('postgres_changes', { event: '*', schema: 'public', table: 'datos_sala_autogobierno' }, () => fetchNotifications())
         .on('postgres_changes', { event: '*', schema: 'public', table: 'datos_consejo_comunal' }, () => fetchNotifications())
@@ -1536,7 +1536,7 @@ export const DashboardNavbar: React.FC<DashboardNavbarProps> = ({
         .on('postgres_changes', { event: '*', schema: 'public', table: 'soporte' }, () => fetchNotifications())
         .subscribe();
     } else if (esDirectorAdultoMayor) {
-      channel = supabase
+      channel = demoClient
         .channel('dashboard-notifications-director-adulto-mayor')
         .on('postgres_changes', { event: '*', schema: 'public', table: 'datos_sala_autogobierno' }, () => fetchNotifications())
         .on('postgres_changes', { event: '*', schema: 'public', table: 'datos_consejo_comunal' }, () => fetchNotifications())
@@ -1551,7 +1551,7 @@ export const DashboardNavbar: React.FC<DashboardNavbarProps> = ({
         .on('postgres_changes', { event: '*', schema: 'public', table: 'soporte' }, () => fetchNotifications())
         .subscribe();
     } else if (esDirectorFormacionPlanificacion) {
-      channel = supabase
+      channel = demoClient
         .channel('dashboard-notifications-director-formacion-planificacion')
         .on('postgres_changes', { event: '*', schema: 'public', table: 'datos_sala_autogobierno' }, () => fetchNotifications())
         .on('postgres_changes', { event: '*', schema: 'public', table: 'datos_consejo_comunal' }, () => fetchNotifications())
@@ -1566,14 +1566,14 @@ export const DashboardNavbar: React.FC<DashboardNavbarProps> = ({
         .on('postgres_changes', { event: '*', schema: 'public', table: 'soporte' }, () => fetchNotifications())
         .subscribe();
     } else if (esConsejo) {
-      channel = supabase
+      channel = demoClient
         .channel('dashboard-notifications-consejo')
         .on('postgres_changes', { event: '*', schema: 'public', table: 'datos_consejo_comunal', filter: `id_usuario=eq.${authUser.id}` }, () => fetchNotifications())
         .on('postgres_changes', { event: '*', schema: 'public', table: 'voceros', filter: `id_consejo=in.(select id_consejo from datos_consejo_comunal where id_usuario='${authUser.id}')` }, () => fetchNotifications())
         .on('postgres_changes', { event: '*', schema: 'public', table: 'soporte', filter: `id_usuario=eq.${authUser.id}` }, () => fetchNotifications())
         .subscribe();
     } else if (esComuna) {
-      channel = supabase
+      channel = demoClient
         .channel('dashboard-notifications-comuna')
         .on('postgres_changes', { event: '*', schema: 'public', table: 'datos_comuna' }, () => fetchNotifications())
         .on('postgres_changes', { event: '*', schema: 'public', table: 'responsables_gestion_comuna' }, () => fetchNotifications())
@@ -1581,7 +1581,7 @@ export const DashboardNavbar: React.FC<DashboardNavbarProps> = ({
         .on('postgres_changes', { event: '*', schema: 'public', table: 'soporte', filter: `id_usuario=eq.${authUser.id}` }, () => fetchNotifications())
         .subscribe();
     } else if (esSala) {
-      channel = supabase
+      channel = demoClient
         .channel('dashboard-notifications-sala')
         .on('postgres_changes', { event: '*', schema: 'public', table: 'datos_sala_autogobierno', filter: `id_usuario=eq.${authUser.id}` }, () => fetchNotifications())
         .on('postgres_changes', { event: '*', schema: 'public', table: 'infraestructura_sala', filter: `id_sala=in.(select id_sala from datos_sala_autogobierno where id_usuario='${authUser.id}')` }, () => fetchNotifications())
@@ -1591,7 +1591,7 @@ export const DashboardNavbar: React.FC<DashboardNavbarProps> = ({
 
     return () => {
       clearInterval(interval);
-      if (channel) supabase.removeChannel(channel);
+      if (channel) demoClient.removeChannel(channel);
     };
   }, [fetchNotifications, authUser?.id, esDirectorComunas, esDirectorDigitalizacion, esDirectorAdultoMayor, esDirectorFormacionPlanificacion, esConsejo, esComuna, esSala]);
 

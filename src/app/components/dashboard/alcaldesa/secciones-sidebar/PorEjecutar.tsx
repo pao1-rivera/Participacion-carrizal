@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '@/app/lib/utils';
-import { supabase } from '@/app/lib/supabaseClient';
+import { demoClient } from '@/app/lib/demoClient';
 import { useAuth } from '@/context/AuthContext';
 import { AlertModal } from '@/app/components/AlertModal';
 
@@ -64,9 +64,9 @@ const getSignedUrl = async (tipo: 'consejo' | 'comuna', storedPath: string): Pro
   
   const bucket = tipo === 'consejo' ? 'proyectos_docs' : 'rendiciones_comuna';
   let relativePath = cleanedPath;
-  const publicUrlPattern = new RegExp(`/storage/v1/object/public/${bucket}/`);
+  const publicUrlPattern = new RegExp(`/demo-files/${bucket}/`);
   if (publicUrlPattern.test(cleanedPath)) {
-    const parts = cleanedPath.split(`/storage/v1/object/public/${bucket}/`);
+    const parts = cleanedPath.split(`/demo-files/${bucket}/`);
     relativePath = parts[parts.length - 1];
   } else if (cleanedPath.startsWith('http')) {
     const match = cleanedPath.match(/\/storage\/v1\/object\/public\/[^/]+\/(.+)$/);
@@ -75,7 +75,7 @@ const getSignedUrl = async (tipo: 'consejo' | 'comuna', storedPath: string): Pro
   }
   
   try {
-    const { data, error } = await supabase.storage
+    const { data, error } = await demoClient.storage
       .from(bucket)
       .createSignedUrl(relativePath, 60 * 5);
     if (error) {
@@ -127,7 +127,7 @@ export const PorEjecutar = () => {
     if (!id) return null;
     try {
       if (tipo === 'consejo') {
-        const { data, error } = await supabase
+        const { data, error } = await demoClient
           .from('datos_consejo_comunal')
           .select('nombre_consejo')
           .eq('id_consejo', id)
@@ -138,7 +138,7 @@ export const PorEjecutar = () => {
         }
         return data?.nombre_consejo || null;
       } else {
-        const { data, error } = await supabase
+        const { data, error } = await demoClient
           .from('datos_comuna')
           .select('nombre_comuna')
           .eq('id_comuna', id)
@@ -158,28 +158,28 @@ export const PorEjecutar = () => {
   const cargarProyectos = useCallback(async () => {
     setLoading(true);
     try {
-      const { data: consejosActuales, error: err1 } = await supabase
+      const { data: consejosActuales, error: err1 } = await demoClient
         .from('proyectos')
         .select('*')
         .in('estado', ['Aprobado', 'En Ejecución'])
         .order('created_at', { ascending: false });
       if (err1) throw err1;
 
-      const { data: comunasActuales, error: err2 } = await supabase
+      const { data: comunasActuales, error: err2 } = await demoClient
         .from('proyectos_comuna')
         .select('*')
         .in('estado', ['Aprobado', 'En Ejecución'])
         .order('created_at', { ascending: false });
       if (err2) throw err2;
 
-      const { data: consejosCulminados, error: err3 } = await supabase
+      const { data: consejosCulminados, error: err3 } = await demoClient
         .from('proyectos')
         .select('*')
         .eq('estado', 'Culminado')
         .order('created_at', { ascending: false });
       if (err3) throw err3;
 
-      const { data: comunasCulminados, error: err4 } = await supabase
+      const { data: comunasCulminados, error: err4 } = await demoClient
         .from('proyectos_comuna')
         .select('*')
         .eq('estado', 'Culminado')

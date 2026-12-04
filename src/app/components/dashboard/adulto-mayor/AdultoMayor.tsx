@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '@/app/lib/utils';
-import { supabase } from '@/app/lib/supabaseClient';
+import { demoClient } from '@/app/lib/demoClient';
 
 // Importaciones de componentes existentes
 import { SaludAtencion } from './secciones-sidebar/SaludAtencion';
@@ -74,14 +74,14 @@ const AdultoMayorDashboard = ({ user }: { user: any }) => {
       setLoadingError(null);
       try {
         // Obtener el rol del usuario
-        const { data: { session } } = await supabase.auth.getSession();
+        const { data: { session } } = await demoClient.auth.getSession();
         const role = session?.user?.app_metadata?.role || session?.user?.user_metadata?.role || 'sin rol';
         setUserRole(role);
 
         // Obtener el id_comuna del usuario (si aplica)
         let comunaId = null;
         if (user?.id) {
-          const { data: salaData } = await supabase
+          const { data: salaData } = await demoClient
             .from('datos_sala_autogobierno')
             .select('id_comuna')
             .eq('id_usuario', user.id)
@@ -92,7 +92,7 @@ const AdultoMayorDashboard = ({ user }: { user: any }) => {
         // Obtener sectores si hay comuna
         let sectorIds: number[] = [];
         if (comunaId) {
-          const { data: sectores } = await supabase
+          const { data: sectores } = await demoClient
             .from('sectores')
             .select('id_sector')
             .eq('id_datos_comuna', comunaId);
@@ -100,7 +100,7 @@ const AdultoMayorDashboard = ({ user }: { user: any }) => {
         }
 
         // 1. Consejos comunales
-        let consejosQuery = supabase.from('datos_consejo_comunal').select('id_consejo');
+        let consejosQuery = demoClient.from('datos_consejo_comunal').select('id_consejo');
         if (sectorIds.length > 0) consejosQuery = consejosQuery.in('id_sector', sectorIds);
         const { data: consejosData, error: consejosError } = await consejosQuery;
         if (consejosError) throw new Error(consejosError.message);
@@ -108,7 +108,7 @@ const AdultoMayorDashboard = ({ user }: { user: any }) => {
         const consejoIds = consejosData?.map(c => c.id_consejo) || [];
 
         // 2. Salas de autogobierno
-        let salasQuery = supabase.from('datos_sala_autogobierno').select('id_sala', { count: 'exact', head: true });
+        let salasQuery = demoClient.from('datos_sala_autogobierno').select('id_sala', { count: 'exact', head: true });
         if (comunaId) salasQuery = salasQuery.eq('id_comuna', comunaId);
         const { count: totalSalas } = await salasQuery;
 
@@ -116,12 +116,12 @@ const AdultoMayorDashboard = ({ user }: { user: any }) => {
         let totalComunas = 0;
         if (comunaId) totalComunas = 1;
         else {
-          const { count } = await supabase.from('datos_comuna').select('id_comuna', { count: 'exact', head: true });
+          const { count } = await demoClient.from('datos_comuna').select('id_comuna', { count: 'exact', head: true });
           totalComunas = count || 0;
         }
 
         // 4. Voceros
-        const { count: totalVoceros } = await supabase.from('voceros').select('id_vocero', { count: 'exact', head: true });
+        const { count: totalVoceros } = await demoClient.from('voceros').select('id_vocero', { count: 'exact', head: true });
 
         // 5. Nudos críticos
         let nudosAlta = 0, nudosMedia = 0, nudosBaja = 0, totalNudos = 0;
@@ -133,7 +133,7 @@ const AdultoMayorDashboard = ({ user }: { user: any }) => {
           return 'media';
         };
         if (consejoIds.length) {
-          const { data: nudosConsejo } = await supabase.from('nudos_criticos').select('gravedad').in('id_consejo', consejoIds);
+          const { data: nudosConsejo } = await demoClient.from('nudos_criticos').select('gravedad').in('id_consejo', consejoIds);
           if (nudosConsejo) {
             nudosConsejo.forEach(n => {
               totalNudos++;
@@ -147,11 +147,11 @@ const AdultoMayorDashboard = ({ user }: { user: any }) => {
         let comunaIdsConsulta: number[] = [];
         if (comunaId) comunaIdsConsulta = [comunaId];
         else {
-          const { data: todasComunas } = await supabase.from('datos_comuna').select('id_comuna').eq('activo', true);
+          const { data: todasComunas } = await demoClient.from('datos_comuna').select('id_comuna').eq('activo', true);
           if (todasComunas) comunaIdsConsulta = todasComunas.map(c => c.id_comuna);
         }
         if (comunaIdsConsulta.length) {
-          const { data: nudosComuna } = await supabase.from('nudos_criticos_comuna').select('gravedad').in('id_comuna', comunaIdsConsulta);
+          const { data: nudosComuna } = await demoClient.from('nudos_criticos_comuna').select('gravedad').in('id_comuna', comunaIdsConsulta);
           if (nudosComuna) {
             nudosComuna.forEach(n => {
               totalNudos++;
@@ -166,17 +166,17 @@ const AdultoMayorDashboard = ({ user }: { user: any }) => {
         // 6. Proyectos
         let totalProyectos = 0;
         if (consejoIds.length) {
-          const { count } = await supabase.from('proyectos').select('id_proyecto', { count: 'exact', head: true }).in('id_consejo', consejoIds);
+          const { count } = await demoClient.from('proyectos').select('id_proyecto', { count: 'exact', head: true }).in('id_consejo', consejoIds);
           totalProyectos = count || 0;
         }
 
         // 7. Adultos mayores (para contador)
-        let adultosQuery = supabase.from('adultos_mayores').select('id_adulto', { count: 'exact', head: true });
+        let adultosQuery = demoClient.from('adultos_mayores').select('id_adulto', { count: 'exact', head: true });
         if (comunaId) adultosQuery = adultosQuery.eq('id_comuna', comunaId);
         const { count: totalAdultosMayores } = await adultosQuery;
 
         // ========== INFRAESTRUCTURA ==========
-        const { data: infraData } = await supabase.from('infraestructura_sala').select(`
+        const { data: infraData } = await demoClient.from('infraestructura_sala').select(`
           estado_estructural, acceso_internet, rampas_acceso, agua_potable, estado_hardware
         `);
         const totalSalasInfra = infraData?.length || 0;
@@ -211,7 +211,7 @@ const AdultoMayorDashboard = ({ user }: { user: any }) => {
 
         // ========== SALUD: Patologías y centros de salud ==========
         // Obtener todos los adultos mayores (sin filtro de comuna para director adulto mayor)
-        const { data: adultosData } = await supabase
+        const { data: adultosData } = await demoClient
           .from('adultos_mayores')
           .select('enfermedad_cronica, cual_enfermedad, otra_enfermedad, centro_salud');
         

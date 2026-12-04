@@ -19,7 +19,7 @@ import {
   Loader2
 } from "lucide-react";
 import { cn } from "@/app/lib/utils";
-import { supabase } from "@/app/lib/supabaseClient";
+import { demoClient } from "@/app/lib/demoClient";
 import { useAuth } from "@/context/AuthContext";
 import { AlertModal } from "@/app/components/AlertModal";
 
@@ -137,7 +137,7 @@ export const Biblioteca = () => {
   // ==================== OBTENER URL FIRMADA ====================
   const getSignedUrl = async (path: string): Promise<string | null> => {
     try {
-      const { data, error } = await supabase.storage
+      const { data, error } = await demoClient.storage
         .from('documentos')
         .createSignedUrl(path, 3600);
       if (error) throw error;
@@ -148,12 +148,12 @@ export const Biblioteca = () => {
     }
   };
 
-  // ==================== OBTENER DOCUMENTOS DESDE SUPABASE ====================
+  // ==================== OBTENER DOCUMENTOS DESDE demoClient ====================
   const fetchDocumentos = useCallback(async () => {
     if (!user) return;
     setLoading(true);
     try {
-      const { data, error } = await supabase
+      const { data, error } = await demoClient
         .from('documentos_biblioteca')
         .select('*')
         .order('created_at', { ascending: false });
@@ -199,7 +199,7 @@ export const Biblioteca = () => {
     const fileName = `${Date.now()}_${Math.random().toString(36).substring(2)}.${fileExt}`;
     const filePath = `documentos/${user.id}/${fileName}`;
 
-    const { error } = await supabase.storage
+    const { error } = await demoClient.storage
       .from('documentos')
       .upload(filePath, file, {
         cacheControl: '3600',
@@ -245,7 +245,7 @@ export const Biblioteca = () => {
 
     const tipo = file.name.split('.').pop()?.toUpperCase() || "ARCHIVO";
 
-    const { error } = await supabase
+    const { error } = await demoClient
       .from('documentos_biblioteca')
       .insert({
         titulo: title,
@@ -282,7 +282,7 @@ export const Biblioteca = () => {
       async () => {
         if (!user) return;
 
-        const { error: storageError } = await supabase.storage
+        const { error: storageError } = await demoClient.storage
           .from('documentos')
           .remove([doc.filePath]);
 
@@ -290,7 +290,7 @@ export const Biblioteca = () => {
           console.error("Error eliminando archivo:", storageError);
         }
 
-        const { error: deleteError } = await supabase
+        const { error: deleteError } = await demoClient
           .from('documentos_biblioteca')
           .delete()
           .eq('id_biblioteca', doc.id); // 🔥 Usar id_biblioteca

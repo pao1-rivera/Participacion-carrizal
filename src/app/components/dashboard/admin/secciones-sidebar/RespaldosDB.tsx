@@ -8,7 +8,7 @@ import {
     FileJson
 } from 'lucide-react';
 import { cn } from '@/app/lib/utils';
-import { supabase } from '@/app/lib/supabaseClient';
+import { demoClient } from '@/app/lib/demoClient';
 import { motion, AnimatePresence } from 'framer-motion';
 
 interface Backup {
@@ -73,7 +73,7 @@ export const RespaldosDB: React.FC<RespaldosDBProps> = ({
         setError(null);
 
         try {
-            const { data, error: fetchError } = await supabase
+            const { data, error: fetchError } = await demoClient
                 .from('respaldos_db')
                 .select('*')
                 .order('fecha', { ascending: false })
@@ -110,10 +110,10 @@ export const RespaldosDB: React.FC<RespaldosDBProps> = ({
 
         try {
             // 1. Verificar permisos (admin)
-            const { data: userData, error: userError } = await supabase
+            const { data: userData, error: userError } = await demoClient
                 .from('perfil_usuario')
                 .select('id_rol')
-                .eq('id_usuario', (await supabase.auth.getUser()).data.user?.id)
+                .eq('id_usuario', (await demoClient.auth.getUser()).data.user?.id)
                 .single();
 
             if (userError || ![1, 2, 3].includes(userData?.id_rol)) {
@@ -126,7 +126,7 @@ export const RespaldosDB: React.FC<RespaldosDBProps> = ({
 
             for (const tabla of TABLAS_RESPALDO) {
                 try {
-                    const { data, error } = await supabase
+                    const { data, error } = await demoClient
                         .from(tabla)
                         .select('*');
 
@@ -155,7 +155,7 @@ export const RespaldosDB: React.FC<RespaldosDBProps> = ({
                 tablas: backupData,
                 metadata: {
                     version: '1.0',
-                    usuario: (await supabase.auth.getUser()).data.user?.email,
+                    usuario: (await demoClient.auth.getUser()).data.user?.email,
                     timestamp: Date.now()
                 }
             };
@@ -166,7 +166,7 @@ export const RespaldosDB: React.FC<RespaldosDBProps> = ({
             const filePath = `backups/${fileName}`;
 
             // 4. Subir a Storage
-            const { error: uploadError } = await supabase.storage
+            const { error: uploadError } = await demoClient.storage
                 .from('respaldos')
                 .upload(filePath, blob, {
                     cacheControl: '3600',
@@ -180,7 +180,7 @@ export const RespaldosDB: React.FC<RespaldosDBProps> = ({
             }
 
             // 5. Obtener URL pública (firmada)
-            const { data: signedUrlData, error: signedError } = await supabase.storage
+            const { data: signedUrlData, error: signedError } = await demoClient.storage
                 .from('respaldos')
                 .createSignedUrl(filePath, 60 * 60 * 24 * 7); // 7 días
 
@@ -189,7 +189,7 @@ export const RespaldosDB: React.FC<RespaldosDBProps> = ({
             }
 
             // 6. Registrar en la tabla respaldos_db
-            const { data: insertData, error: insertError } = await supabase
+            const { data: insertData, error: insertError } = await demoClient
                 .from('respaldos_db')
                 .insert({
                     nombre: fileName,
@@ -200,9 +200,9 @@ export const RespaldosDB: React.FC<RespaldosDBProps> = ({
                     metadata: {
                         total_tablas: Object.keys(backupData).length,
                         total_registros: totalRows,
-                        usuario: (await supabase.auth.getUser()).data.user?.email
+                        usuario: (await demoClient.auth.getUser()).data.user?.email
                     },
-                    usuario_id: (await supabase.auth.getUser()).data.user?.id
+                    usuario_id: (await demoClient.auth.getUser()).data.user?.id
                 })
                 .select()
                 .single();
@@ -236,7 +236,7 @@ export const RespaldosDB: React.FC<RespaldosDBProps> = ({
 
             // 2. Eliminar archivo de Storage
             if (backup.ruta_archivo) {
-                const { error: storageError } = await supabase.storage
+                const { error: storageError } = await demoClient.storage
                     .from('respaldos')
                     .remove([backup.ruta_archivo]);
 
@@ -247,7 +247,7 @@ export const RespaldosDB: React.FC<RespaldosDBProps> = ({
             }
 
             // 3. Eliminar registro de la tabla
-            const { error: deleteError } = await supabase
+            const { error: deleteError } = await demoClient
                 .from('respaldos_db')
                 .delete()
                 .eq('id', id);
@@ -275,7 +275,7 @@ export const RespaldosDB: React.FC<RespaldosDBProps> = ({
             setDownloadProgress(prev => ({ ...prev, [backup.id]: true }));
 
             // 1. Generar URL firmada
-            const { data, error } = await supabase.storage
+            const { data, error } = await demoClient.storage
                 .from('respaldos')
                 .createSignedUrl(backup.ruta_archivo, 60 * 5); // 5 minutos
 

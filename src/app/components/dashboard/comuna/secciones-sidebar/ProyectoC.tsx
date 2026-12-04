@@ -9,7 +9,7 @@ import {
   ArrowLeft, Eye, File, Receipt, ShieldCheck, Layers, Search, AlertCircle
 } from "lucide-react";
 import { cn } from "@/app/lib/utils";
-import { supabase } from "@/app/lib/supabaseClient";
+import { demoClient } from "@/app/lib/demoClient";
 import { useAuth } from "@/context/AuthContext";
 import { RendicionModalC } from "./RendicionModalC";
 import { ProrrogaModalC } from "./ProrrogaModalC";
@@ -25,7 +25,7 @@ const getSignedImageUrl = async (bucketName: string, publicUrl: string): Promise
     if (!match) return publicUrl;
     
     const filePath = match[1];
-    const { data, error } = await supabase.storage
+    const { data, error } = await demoClient.storage
       .from(bucketName)
       .createSignedUrl(filePath, 60 * 15); // 15 minutos de validez
     
@@ -326,7 +326,7 @@ export const ProyectoC = () => {
       setLoading(true);
       try {
         // Obtener comuna del usuario
-        const { data: comunaData, error: comunaError } = await supabase
+        const { data: comunaData, error: comunaError } = await demoClient
           .from('datos_comuna')
           .select('id_comuna')
           .or(`id_usuario.eq.${user.id},id_usuario_auxiliar.eq.${user.id}`)
@@ -350,7 +350,7 @@ export const ProyectoC = () => {
         setNoComuna(false);
 
         // Obtener sectores activos
-        const { data: sectores, error: sectError } = await supabase
+        const { data: sectores, error: sectError } = await demoClient
           .from('sectores')
           .select('id_sector')
           .eq('id_datos_comuna', idComuna)
@@ -370,7 +370,7 @@ export const ProyectoC = () => {
         }
 
         const sectorIds = sectores.map(s => s.id_sector);
-        const { data: consejosData, error: consejosError } = await supabase
+        const { data: consejosData, error: consejosError } = await demoClient
           .from('datos_consejo_comunal')
           .select('id_consejo, nombre_consejo')
           .in('id_sector', sectorIds);
@@ -395,7 +395,7 @@ export const ProyectoC = () => {
   // ========== CARGAR PROYECTOS DE LA COMUNA ==========
   const fetchProyectosComuna = useCallback(async () => {
     if (!comunaId) return;
-    const { data, error } = await supabase
+    const { data, error } = await demoClient
       .from('proyectos_comuna')
       .select('*')
       .eq('id_comuna', comunaId)
@@ -411,7 +411,7 @@ export const ProyectoC = () => {
       return;
     }
     const consejoIds = consejos.map(c => c.id_consejo);
-    const { data, error } = await supabase
+    const { data, error } = await demoClient
       .from('proyectos')
       .select('*')
       .in('id_consejo', consejoIds)
@@ -431,7 +431,7 @@ export const ProyectoC = () => {
   // ========== CARGAR RENDICIONES Y PRÓRROGAS ==========
   const fetchRendicionesComuna = async () => {
     if (!comunaId) return;
-    const { data, error } = await supabase
+    const { data, error } = await demoClient
       .from('rendiciones_comuna')
       .select(`
         *,
@@ -460,7 +460,7 @@ export const ProyectoC = () => {
 
   const fetchSolicitudesProrroga = async () => {
     if (!comunaId) return;
-    const { data, error } = await supabase
+    const { data, error } = await demoClient
       .from('solicitudes_prorroga_comuna')
       .select(`
         *,
@@ -526,7 +526,7 @@ export const ProyectoC = () => {
   // ========== NUDOS CRÍTICOS ==========
   const fetchNudosPorCategoria = useCallback(async (categoria: string) => {
     if (!comunaId) return;
-    const { data, error } = await supabase
+    const { data, error } = await demoClient
       .from('nudos_criticos_comuna')
       .select('id_nudo_comuna, titulo, categoria_7t, familias_afectadas, descripcion')
       .eq('id_comuna', comunaId)
@@ -569,11 +569,11 @@ export const ProyectoC = () => {
     const fileExt = file.name.split('.').pop();
     const fileName = `proyecto_${proyectoId}_acta_${Date.now()}.${fileExt}`;
     const filePath = `${comunaId}/proyectos/${proyectoId}/${fileName}`;
-    const { error } = await supabase.storage
+    const { error } = await demoClient.storage
       .from('rendiciones_comuna')
       .upload(filePath, file, { upsert: true });
     if (error) return null;
-    const { data } = supabase.storage.from('rendiciones_comuna').getPublicUrl(filePath);
+    const { data } = demoClient.storage.from('rendiciones_comuna').getPublicUrl(filePath);
     return data.publicUrl;
   };
 
@@ -583,11 +583,11 @@ export const ProyectoC = () => {
       const fileExt = file.name.split('.').pop();
       const fileName = `proyecto_${proyectoId}_foto_${Date.now()}_${Math.random()}.${fileExt}`;
       const filePath = `${comunaId}/proyectos/${proyectoId}/${fileName}`;
-      const { error } = await supabase.storage
+      const { error } = await demoClient.storage
         .from('rendiciones_comuna')
         .upload(filePath, file, { upsert: true });
       if (error) continue;
-      const { data } = supabase.storage.from('rendiciones_comuna').getPublicUrl(filePath);
+      const { data } = demoClient.storage.from('rendiciones_comuna').getPublicUrl(filePath);
       urls.push(data.publicUrl);
     }
     return urls;
@@ -626,7 +626,7 @@ export const ProyectoC = () => {
         estado: 'Propuesto',
         progreso: 0,
       };
-      const { data: inserted, error: insertError } = await supabase
+      const { data: inserted, error: insertError } = await demoClient
         .from('proyectos_comuna')
         .insert([nuevoProyecto])
         .select()
@@ -634,10 +634,10 @@ export const ProyectoC = () => {
       if (insertError) throw insertError;
       const proyectoId = inserted.id_proyecto_comuna;
       const actaUrl = await uploadActa(actaFile, proyectoId);
-      if (actaUrl) await supabase.from('proyectos_comuna').update({ acta_url: actaUrl }).eq('id_proyecto_comuna', proyectoId);
+      if (actaUrl) await demoClient.from('proyectos_comuna').update({ acta_url: actaUrl }).eq('id_proyecto_comuna', proyectoId);
       if (fotosFiles.length) {
         const fotosUrls = await uploadFotos(fotosFiles, proyectoId);
-        if (fotosUrls.length) await supabase.from('proyectos_comuna').update({ fotos_antes_urls: fotosUrls }).eq('id_proyecto_comuna', proyectoId);
+        if (fotosUrls.length) await demoClient.from('proyectos_comuna').update({ fotos_antes_urls: fotosUrls }).eq('id_proyecto_comuna', proyectoId);
       }
       showAlert('Éxito', 'Proyecto registrado exitosamente', 'success');
       await fetchProyectosComuna();
@@ -674,7 +674,7 @@ export const ProyectoC = () => {
 
   // ========== EDITAR / ELIMINAR PROYECTO ==========
   const handleUpdateProject = async (proyecto: ProyectoComuna, estado: string, progreso: number, datos: any) => {
-    const { error } = await supabase
+    const { error } = await demoClient
       .from('proyectos_comuna')
       .update({ estado, progreso, ...datos })
       .eq('id_proyecto_comuna', proyecto.id_proyecto_comuna);
@@ -689,7 +689,7 @@ export const ProyectoC = () => {
 
   const handleDeleteProject = async (id: number) => {
     showConfirm('Eliminar proyecto', '¿Eliminar este proyecto permanentemente?', async () => {
-      const { error } = await supabase.from('proyectos_comuna').delete().eq('id_proyecto_comuna', id);
+      const { error } = await demoClient.from('proyectos_comuna').delete().eq('id_proyecto_comuna', id);
       if (error) {
         showAlert('Error', 'No se pudo eliminar el proyecto', 'danger');
       } else {
@@ -1340,7 +1340,7 @@ const RendicionDetailModalComuna = ({ isOpen, onClose, rendicion, proyecto }: an
       if (!rendicion?.id_voceros_firmantes?.length) { setVocerosData([]); setLoadingVoceros(false); return; }
       setLoadingVoceros(true);
       try {
-        const { data, error } = await supabase.from('voceros_comuna').select('nombre_completo, cedula').in('id_voceroc', rendicion.id_voceros_firmantes);
+        const { data, error } = await demoClient.from('voceros_comuna').select('nombre_completo, cedula').in('id_voceroc', rendicion.id_voceros_firmantes);
         if (error) throw error;
         setVocerosData(data || []);
       } catch { setVocerosData([]); } finally { setLoadingVoceros(false); }
@@ -1423,7 +1423,7 @@ const ProrrogaDetailModalComuna = ({ isOpen, onClose, prorroga, proyecto }: any)
       if (!prorroga?.id_voceros_firmantes?.length) return;
       setLoadingVoceros(true);
       try {
-        const { data, error } = await supabase.from('voceros_comuna').select('nombre_completo, cedula').in('id_voceroc', prorroga.id_voceros_firmantes);
+        const { data, error } = await demoClient.from('voceros_comuna').select('nombre_completo, cedula').in('id_voceroc', prorroga.id_voceros_firmantes);
         if (error) throw error;
         setVocerosData(data || []);
       } catch { } finally { setLoadingVoceros(false); }

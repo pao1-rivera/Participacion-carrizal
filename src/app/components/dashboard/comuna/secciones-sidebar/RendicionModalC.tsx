@@ -10,7 +10,7 @@ import {
 import { cn } from "@/app/lib/utils";
 import { useAuth } from "@/context/AuthContext";
 import { ProyectoComuna } from "./ProyectoC";
-import { supabase } from "@/app/lib/supabaseClient";
+import { demoClient } from "@/app/lib/demoClient";
 
 // ----------------------------------------------------------------------
 // Tipos
@@ -83,7 +83,7 @@ export const RendicionModalC = ({ isOpen, onClose, proyecto, proyectoName, onSuc
   useEffect(() => {
     const fetchComuna = async () => {
       if (!user?.id) return;
-      const { data, error } = await supabase
+      const { data, error } = await demoClient
         .from('datos_comuna')
         .select('id_comuna')
         .eq('id_usuario', user.id)
@@ -101,14 +101,14 @@ export const RendicionModalC = ({ isOpen, onClose, proyecto, proyectoName, onSuc
       setLoadingData(true);
 
       // Proyectos de la comuna
-      const { data: projData } = await supabase
+      const { data: projData } = await demoClient
         .from('proyectos_comuna')
         .select('*')
         .eq('id_comuna', comunaId);
       if (projData) setProyectos(projData);
 
       // Rendiciones ya existentes (para evitar duplicados)
-      const { data: rendicionesData } = await supabase
+      const { data: rendicionesData } = await demoClient
         .from('rendiciones_comuna')
         .select('id_proyecto_comuna')
         .eq('id_comuna', comunaId);
@@ -116,7 +116,7 @@ export const RendicionModalC = ({ isOpen, onClose, proyecto, proyectoName, onSuc
       setProyectosConRendicionesIds(idsConRendicion);
 
       // Voceros firmantes de la comuna
-      const { data: vocData } = await supabase
+      const { data: vocData } = await demoClient
         .from('voceros_comuna')
         .select('*')
         .eq('id_comuna', comunaId)
@@ -142,17 +142,17 @@ export const RendicionModalC = ({ isOpen, onClose, proyecto, proyectoName, onSuc
   const saldo = ingresos - egresos;
   const categoriasDisponibles = internalSelectedProyecto?.categoria_7t ? categoriasPorTransformacion[internalSelectedProyecto.categoria_7t] || [] : [];
 
-  // Subida de archivos a Supabase Storage
-  const uploadToSupabase = async (file: File, folder: string) => {
+  // Subida de archivos a demoClient Storage
+  const uploadToLocalStorage = async (file: File, folder: string) => {
     if (!comunaId) throw new Error("Comuna no identificada");
     const fileExt = file.name.split('.').pop();
     const fileName = `${Math.random().toString(36).substring(2)}.${fileExt}`;
     const filePath = `comuna_${comunaId}/rendiciones/${folder}/${fileName}`;
-    const { error: uploadError } = await supabase.storage
+    const { error: uploadError } = await demoClient.storage
       .from('rendiciones_comuna')
       .upload(filePath, file);
     if (uploadError) throw uploadError;
-    const { data } = supabase.storage.from('rendiciones_comuna').getPublicUrl(filePath);
+    const { data } = demoClient.storage.from('rendiciones_comuna').getPublicUrl(filePath);
     return data.publicUrl;
   };
 
@@ -208,7 +208,7 @@ export const RendicionModalC = ({ isOpen, onClose, proyecto, proyectoName, onSuc
       // Subir documentos (opcionales) – si no hay archivo, se envía cadena vacía
       const uploadPromises = Object.entries(fileObjects).map(async ([label, file]) => {
         if (!file) return { label, url: "" };
-        const url = await uploadToSupabase(file, 'documentos');
+        const url = await uploadToLocalStorage(file, 'documentos');
         return { label, url };
       });
       const uploadedDocs = await Promise.all(uploadPromises);
@@ -216,10 +216,10 @@ export const RendicionModalC = ({ isOpen, onClose, proyecto, proyectoName, onSuc
 
       // Subir fotos (opcionales)
       const validPhotoFiles = photoFiles.filter((f): f is File => f !== null);
-      const photoUrls = await Promise.all(validPhotoFiles.map(file => uploadToSupabase(file, 'evidencia')));
+      const photoUrls = await Promise.all(validPhotoFiles.map(file => uploadToLocalStorage(file, 'evidencia')));
 
       // Guardar en tabla rendiciones_comuna
-      const { error } = await supabase.from('rendiciones_comuna').insert([{
+      const { error } = await demoClient.from('rendiciones_comuna').insert([{
         id_proyecto_comuna: internalSelectedProyecto.id_proyecto_comuna,
         id_comuna: comunaId,
         es_rendicion_final: false,

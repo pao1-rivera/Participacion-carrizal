@@ -8,7 +8,7 @@ import {
   Loader2, ChevronLeft, ChevronRight, Eye, Calendar, DollarSign, AlertCircle, X
 } from 'lucide-react';
 import { cn } from '@/app/lib/utils';
-import { supabase } from '@/app/lib/supabaseClient';
+import { demoClient } from '@/app/lib/demoClient';
 import { useAuth } from '@/context/AuthContext';
 import { AlertModal } from "@/app/components/AlertModal";
 
@@ -169,13 +169,13 @@ export const ProyectosG = () => {
   const cargarProyectos = useCallback(async () => {
     setLoading(true);
     try {
-      const { data: consejoProyectos, error: err1 } = await supabase
+      const { data: consejoProyectos, error: err1 } = await demoClient
         .from('proyectos')
         .select('*')
         .order('created_at', { ascending: false });
       if (err1) throw err1;
 
-      const { data: comunaProyectos, error: err2 } = await supabase
+      const { data: comunaProyectos, error: err2 } = await demoClient
         .from('proyectos_comuna')
         .select('*')
         .order('created_at', { ascending: false });
@@ -290,8 +290,8 @@ export const ProyectosG = () => {
   // 🔥 Función para normalizar la ruta (extrae la parte relativa al bucket)
   const normalizeFilePath = (value: string | null): string | null => {
     if (!value) return null;
-    // Si es una URL pública de Supabase, extraer la parte después del bucket
-    // Ejemplo: https://.../storage/v1/object/public/rendiciones_comuna/3/proyectos/5/acta.pdf
+    // Si es una URL pública de demoClient, extraer la parte después del bucket
+    // Ejemplo: https://.../demo-files/rendiciones_comuna/3/proyectos/5/acta.pdf
     // -> 3/proyectos/5/acta.pdf
     const publicPattern = /\/storage\/v1\/object\/public\/[^/]+\/(.+)$/;
     const match = value.match(publicPattern);
@@ -315,7 +315,7 @@ export const ProyectosG = () => {
     }
     const bucketName = tipo === 'consejo' ? 'proyectos_docs' : 'rendiciones_comuna';
     try {
-      const { data, error } = await supabase.storage.from(bucketName).createSignedUrl(normalized, 3600);
+      const { data, error } = await demoClient.storage.from(bucketName).createSignedUrl(normalized, 3600);
       if (error) {
         console.error('Error al firmar URL:', error);
         return null;

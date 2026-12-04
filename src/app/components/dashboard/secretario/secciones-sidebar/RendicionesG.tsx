@@ -8,7 +8,7 @@ import {
   User, UserCheck, CreditCard, Image, File, Link2, Clock
 } from "lucide-react";
 import { cn } from "@/app/lib/utils";
-import { supabase } from "@/app/lib/supabaseClient";
+import { demoClient } from "@/app/lib/demoClient";
 import { useAuth } from "@/context/AuthContext";
 
 // ========== TIPOS ==========
@@ -118,8 +118,8 @@ type RegistroUnificado = {
 // ============================================================
 const normalizeFilePath = (path: string): string | null => {
   if (!path) return null;
-  // Si es una URL pública de Supabase, extraer la parte después del bucket
-  // Ejemplo: https://.../storage/v1/object/public/rendiciones_comuna/3/proyectos/5/acta.pdf
+  // Si es una URL pública de demoClient, extraer la parte después del bucket
+  // Ejemplo: https://.../demo-files/rendiciones_comuna/3/proyectos/5/acta.pdf
   // -> 3/proyectos/5/acta.pdf
   const publicPattern = /\/storage\/v1\/object\/public\/[^/]+\/(.+)$/;
   const match = path.match(publicPattern);
@@ -180,10 +180,10 @@ const getDocumentUrl = async (
 
   try {
     if (esPublico) {
-      const { data } = supabase.storage.from(bucketName).getPublicUrl(normalized);
+      const { data } = demoClient.storage.from(bucketName).getPublicUrl(normalized);
       return data.publicUrl;
     } else {
-      const { data, error } = await supabase.storage
+      const { data, error } = await demoClient.storage
         .from(bucketName)
         .createSignedUrl(normalized, 3600);
       if (error || !data) return null;
@@ -214,27 +214,27 @@ export const RendicionesG = () => {
     setLoading(true);
     try {
       // ========== RENDICIONES COMUNA ==========
-      const { data: rendComuna, error: err1 } = await supabase
+      const { data: rendComuna, error: err1 } = await demoClient
         .from('rendiciones_comuna')
         .select('*')
         .order('created_at', { ascending: false });
       if (err1) console.error('Error rendiciones comuna:', err1);
 
       // ========== RENDICIONES CONSEJO ==========
-      const { data: rendConsejo, error: err2 } = await supabase
+      const { data: rendConsejo, error: err2 } = await demoClient
         .from('rendiciones')
         .select('*')
         .order('created_at', { ascending: false });
       if (err2) console.error('Error rendiciones consejo:', err2);
 
       // ========== PRÓRROGAS ==========
-      const { data: proComuna, error: err3 } = await supabase
+      const { data: proComuna, error: err3 } = await demoClient
         .from('solicitudes_prorroga_comuna')
         .select('*, proyecto:proyectos_comuna(*)')
         .order('created_at', { ascending: false });
       if (err3) console.error(err3);
 
-      const { data: proConsejo, error: err4 } = await supabase
+      const { data: proConsejo, error: err4 } = await demoClient
         .from('solicitudes_prorroga')
         .select('*, proyecto:proyectos(*)')
         .order('created_at', { ascending: false });
@@ -248,7 +248,7 @@ export const RendicionesG = () => {
       let proyectosConsejoMap = new Map();
 
       if (proyectoIdsComuna.length) {
-        const { data: projComuna } = await supabase
+        const { data: projComuna } = await demoClient
           .from('proyectos_comuna')
           .select('id_proyecto_comuna, nombre, codigo, categoria_7t, ente_financiamiento, estado')
           .in('id_proyecto_comuna', proyectoIdsComuna);
@@ -256,7 +256,7 @@ export const RendicionesG = () => {
       }
 
       if (proyectoIdsConsejo.length) {
-        const { data: projConsejo } = await supabase
+        const { data: projConsejo } = await demoClient
           .from('proyectos')
           .select('id_proyecto, nombre, codigo, categoria_7t, ente_financiamiento, estado')
           .in('id_proyecto', proyectoIdsConsejo);
@@ -509,7 +509,7 @@ const RendicionDetailModal = ({ isOpen, onClose, registro }: any) => {
         const table = origen === 'comuna' ? 'voceros_comuna' : 'voceros';
         const idField = origen === 'comuna' ? 'id_voceroc' : 'id_vocero';
         try {
-          const { data } = await supabase
+          const { data } = await demoClient
             .from(table)
             .select('nombre_completo, cedula')
             .in(idField, rendicion.id_voceros_firmantes);
@@ -741,7 +741,7 @@ const ProrrogaDetailModal = ({ isOpen, onClose, registro }: any) => {
         const table = origen === 'comuna' ? 'voceros_comuna' : 'voceros';
         const idField = origen === 'comuna' ? 'id_voceroc' : 'id_vocero';
         try {
-          const { data } = await supabase
+          const { data } = await demoClient
             .from(table)
             .select('nombre_completo, cedula')
             .in(idField, prorroga.id_voceros_firmantes);

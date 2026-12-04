@@ -9,7 +9,7 @@ import {
   AlertCircle, UserPlus
 } from "lucide-react";
 import { cn } from "@/app/lib/utils";
-import { supabase } from "@/app/lib/supabaseClient";
+import { demoClient } from "@/app/lib/demoClient";
 import { AlertModal } from "@/app/components/AlertModal";
 
 interface PerfilViewProps {
@@ -133,7 +133,7 @@ export const PerfilView = ({ user: authUser }: PerfilViewProps) => {
     }
 
     try {
-      const { data, error } = await supabase.storage
+      const { data, error } = await demoClient.storage
         .from(bucketName)
         .createSignedUrl(cleanPath, 3600);
       if (error) {
@@ -218,13 +218,13 @@ export const PerfilView = ({ user: authUser }: PerfilViewProps) => {
       const fileName = `${Date.now()}.${fileExt}`;
       const filePath = `${cedulaLimpia}/avatar/${fileName}`;
 
-      const { error: uploadError } = await supabase.storage
+      const { error: uploadError } = await demoClient.storage
         .from('profile-photos')
         .upload(filePath, selectedFile, { cacheControl: '3600', upsert: true });
       if (uploadError) throw uploadError;
 
       setProfilePhotoUrl(filePath);
-      await supabase.from('perfil_usuario').update({ avatar_url: filePath }).eq('id_usuario', authUser.id);
+      await demoClient.from('perfil_usuario').update({ avatar_url: filePath }).eq('id_usuario', authUser.id);
       window.dispatchEvent(new CustomEvent('profilePhotoUpdated'));
       showAlert("Éxito", "Foto de perfil actualizada correctamente", "success");
       setShowProfilePhotoModal(false);
@@ -256,7 +256,7 @@ export const PerfilView = ({ user: authUser }: PerfilViewProps) => {
         // Si es URL pública, extraer bucket y ruta
         const buckets = ['profile-photos', 'documentos_consejos', 'documentos_comuna'];
         for (const b of buckets) {
-          const searchString = `/storage/v1/object/public/${b}/`;
+          const searchString = `/demo-files/${b}/`;
           if (currentDocUrl.includes(searchString)) {
             bucket = b;
             path = currentDocUrl.substring(currentDocUrl.indexOf(searchString) + searchString.length);
@@ -278,7 +278,7 @@ export const PerfilView = ({ user: authUser }: PerfilViewProps) => {
         if (bucket) {
           // Limpiar posibles caracteres iniciales
           path = path.replace(/^\/+/, '');
-          const { error: deleteError } = await supabase.storage
+          const { error: deleteError } = await demoClient.storage
             .from(bucket)
             .remove([path]);
           if (deleteError) {
@@ -296,7 +296,7 @@ export const PerfilView = ({ user: authUser }: PerfilViewProps) => {
       const tipoCarpeta = selectedDocumentType === 'cedula' ? 'cedula' : 'rif';
       const filePath = `${cedulaLimpia}/${tipoCarpeta}/${fileName}`;
 
-      const { error: uploadError } = await supabase.storage
+      const { error: uploadError } = await demoClient.storage
         .from('profile-photos')
         .upload(filePath, selectedDocumentFile, { cacheControl: '3600', upsert: true });
       if (uploadError) throw uploadError;
@@ -310,13 +310,13 @@ export const PerfilView = ({ user: authUser }: PerfilViewProps) => {
         updateData.soporte_rif_url = filePath;
         setSoporteRifUrl(filePath);
       }
-      await supabase.from('perfil_usuario').update(updateData).eq('id_usuario', authUser.id);
+      await demoClient.from('perfil_usuario').update(updateData).eq('id_usuario', authUser.id);
 
       // 5. Sincronizar con responsables_gestion_comuna si es comuna
       const userRole = authUser?.role || authUser?.rolNombre || 'consejo_comunal';
       if (userRole === 'comuna' && comunaId) {
         const cedulaNormalizada = normalizeCedula(cedula);
-        const { data: responsable } = await supabase
+        const { data: responsable } = await demoClient
           .from('responsables_gestion_comuna')
           .select('id_responsable')
           .eq('id_comuna', comunaId)
@@ -326,7 +326,7 @@ export const PerfilView = ({ user: authUser }: PerfilViewProps) => {
           const docUpdate = selectedDocumentType === 'cedula'
             ? { cedula_url: filePath }
             : { rif_url: filePath };
-          await supabase
+          await demoClient
             .from('responsables_gestion_comuna')
             .update(docUpdate)
             .eq('id_responsable', responsable.id_responsable);
@@ -336,7 +336,7 @@ export const PerfilView = ({ user: authUser }: PerfilViewProps) => {
       // 6. Sincronizar con voceros si es consejo
       if (userRole === 'consejo_comunal' && consejoId) {
         const cedulaNormalizada = normalizeCedula(cedula);
-        const { data: vocero } = await supabase
+        const { data: vocero } = await demoClient
           .from('voceros')
           .select('id_vocero')
           .eq('id_consejo', consejoId)
@@ -346,7 +346,7 @@ export const PerfilView = ({ user: authUser }: PerfilViewProps) => {
           const docUpdate = selectedDocumentType === 'cedula'
             ? { cedula_url: filePath }
             : { rif_url: filePath };
-          await supabase
+          await demoClient
             .from('voceros')
             .update(docUpdate)
             .eq('id_vocero', vocero.id_vocero);
@@ -392,7 +392,7 @@ export const PerfilView = ({ user: authUser }: PerfilViewProps) => {
       if (rifNumero) { updateData.rif = rif; updateData.rif_expiration = rifExpiration; }
       
       // Actualizar perfil_usuario
-      const { error } = await supabase.from('perfil_usuario').update(updateData).eq('id_usuario', authUser.id);
+      const { error } = await demoClient.from('perfil_usuario').update(updateData).eq('id_usuario', authUser.id);
       if (error) throw error;
       
       // Sincronizar con responsables_gestion_comuna si el rol es comuna y ya existe
@@ -411,7 +411,7 @@ export const PerfilView = ({ user: authUser }: PerfilViewProps) => {
         };
         if (rif) updateResponsable.rif_url = soporteRifUrl;
         
-        const { error: respError } = await supabase
+        const { error: respError } = await demoClient
           .from('responsables_gestion_comuna')
           .update(updateResponsable)
           .eq('id_comuna', comunaId)
@@ -432,7 +432,7 @@ export const PerfilView = ({ user: authUser }: PerfilViewProps) => {
           updated_at: new Date().toISOString()
         };
         
-        const { error: voceroError } = await supabase
+        const { error: voceroError } = await demoClient
           .from('voceros')
           .update(updateVocero)
           .eq('id_consejo', consejoId)
@@ -453,7 +453,7 @@ export const PerfilView = ({ user: authUser }: PerfilViewProps) => {
   useEffect(() => {
     const verificarAuxiliarConsejo = async () => {
       if (!consejoId || !authUser?.id) return;
-      const { data: auxData, error } = await supabase
+      const { data: auxData, error } = await demoClient
         .from('voceros')
         .select('es_auxiliar, id_consejo, nombre_completo')
         .eq('id_consejo', consejoId)
@@ -463,7 +463,7 @@ export const PerfilView = ({ user: authUser }: PerfilViewProps) => {
         setEsAuxiliarConsejo(auxData.es_auxiliar || false);
         if (auxData.es_auxiliar) {
           // Obtener el nombre del consejo principal (dueño)
-          const { data: principal } = await supabase
+          const { data: principal } = await demoClient
             .from('datos_consejo_comunal')
             .select('nombre_consejo')
             .eq('id_consejo', consejoId)
@@ -500,9 +500,9 @@ export const PerfilView = ({ user: authUser }: PerfilViewProps) => {
     try {
       const email = authUser.email;
       if (!email) throw new Error('No se encontró el correo del usuario');
-      const { error: signInError } = await supabase.auth.signInWithPassword({ email, password: passwordData.current });
+      const { error: signInError } = await demoClient.auth.signInWithPassword({ email, password: passwordData.current });
       if (signInError) { if (signInError.message.includes('Invalid login credentials')) setPasswordErrors(prev => ({ ...prev, current: 'Contraseña actual incorrecta' })); else throw signInError; return; }
-      const { error: updateError } = await supabase.auth.updateUser({ password: passwordData.new });
+      const { error: updateError } = await demoClient.auth.updateUser({ password: passwordData.new });
       if (updateError) throw updateError;
       showAlert("Éxito", "Contraseña actualizada correctamente", "success");
       setShowPasswordModal(false);
@@ -555,7 +555,7 @@ export const PerfilView = ({ user: authUser }: PerfilViewProps) => {
     setLoading(true);
       
       // Obtener datos del usuario desde la tabla perfil_usuario
-      const { data: profileData, error: profileError } = await supabase
+      const { data: profileData, error: profileError } = await demoClient
         .from('perfil_usuario')
         .select('*')
         .eq('id_usuario', authUser.id)
@@ -588,11 +588,11 @@ export const PerfilView = ({ user: authUser }: PerfilViewProps) => {
       let nombre = "";
       const userRole = authUser?.role || authUser?.rolNombre || 'consejo_comunal';
       if (userRole === 'consejo_comunal') {
-        const { data } = await supabase.from('datos_consejo_comunal').select('nombre_consejo').or(`id_usuario.eq.${authUser.id},id_usuario_auxiliar.eq.${authUser.id}`).maybeSingle();
+        const { data } = await demoClient.from('datos_consejo_comunal').select('nombre_consejo').or(`id_usuario.eq.${authUser.id},id_usuario_auxiliar.eq.${authUser.id}`).maybeSingle();
         nombre = data?.nombre_consejo || "";
       } else if (userRole === 'comuna') {
         let comunaEncontrada = null;
-        const { data: comunaDirecta } = await supabase
+        const { data: comunaDirecta } = await demoClient
           .from('datos_comuna')
           .select('nombre_comuna')
           .eq('id_usuario', authUser.id)
@@ -601,7 +601,7 @@ export const PerfilView = ({ user: authUser }: PerfilViewProps) => {
         if (comunaDirecta) {
           comunaEncontrada = comunaDirecta;
         } else if (comunaId) {
-          const { data: comunaAux } = await supabase
+          const { data: comunaAux } = await demoClient
             .from('datos_comuna')
             .select('nombre_comuna')
             .eq('id_comuna', comunaId)
@@ -624,7 +624,7 @@ export const PerfilView = ({ user: authUser }: PerfilViewProps) => {
   // ========== VERIFICAR VOCERO PRINCIPAL (solo para consejo comunal) ==========
   if (userRole === 'consejo_comunal') {
     // Buscar consejo donde el usuario sea dueño o auxiliar
-    const { data: consejoData, error: consejoError } = await supabase
+    const { data: consejoData, error: consejoError } = await demoClient
       .from('datos_consejo_comunal')
       .select('id_consejo')
       .or(`id_usuario.eq.${authUser.id},id_usuario_auxiliar.eq.${authUser.id}`)
@@ -633,7 +633,7 @@ export const PerfilView = ({ user: authUser }: PerfilViewProps) => {
     else if (consejoData) {
       setConsejoId(consejoData.id_consejo);
       if (cedula) {
-        const { data: voceroData, error: voceroError } = await supabase
+        const { data: voceroData, error: voceroError } = await demoClient
           .from('voceros')
           .select('id_vocero')
           .eq('id_consejo', consejoData.id_consejo)
@@ -652,7 +652,7 @@ export const PerfilView = ({ user: authUser }: PerfilViewProps) => {
 
       // ========== VERIFICAR RESPONSABLE DE GESTIÓN DE COMUNA (solo para comuna) ==========
       if (userRole === 'comuna') {
-        const { data: comunaData, error: comunaError } = await supabase
+        const { data: comunaData, error: comunaError } = await demoClient
           .from('datos_comuna')
           .select('id_comuna, nombre_comuna')
           .or(`id_usuario.eq.${authUser.id},id_usuario_auxiliar.eq.${authUser.id}`)
@@ -662,7 +662,7 @@ export const PerfilView = ({ user: authUser }: PerfilViewProps) => {
           setComunaId(comunaData.id_comuna);
           if (profileData?.cedula) {
             const cedulaNormalizada = normalizeCedula(profileData.cedula);
-            const { data: responsableData, error: respError } = await supabase
+            const { data: responsableData, error: respError } = await demoClient
               .from('responsables_gestion_comuna')
               .select('id_responsable')
               .eq('id_comuna', comunaData.id_comuna)
@@ -690,7 +690,7 @@ export const PerfilView = ({ user: authUser }: PerfilViewProps) => {
   useEffect(() => {
     const verificarAuxiliar = async () => {
       if (!comunaId || !authUser?.id) return;
-      const { data: auxData, error } = await supabase
+      const { data: auxData, error } = await demoClient
         .from('responsables_gestion_comuna')
         .select('es_auxiliar, nombre_g, apellido_g')
         .eq('id_comuna', comunaId)
@@ -699,7 +699,7 @@ export const PerfilView = ({ user: authUser }: PerfilViewProps) => {
       if (!error && auxData) {
         setEsAuxiliar(auxData.es_auxiliar || false);
         if (auxData.es_auxiliar) {
-          const { data: principal } = await supabase
+          const { data: principal } = await demoClient
             .from('responsables_gestion_comuna')
             .select('nombre_g, apellido_g')
             .eq('id_comuna', comunaId)
@@ -722,7 +722,7 @@ export const PerfilView = ({ user: authUser }: PerfilViewProps) => {
         setVoceroExists(false);
         return;
       }
-      const { data, error } = await supabase
+      const { data, error } = await demoClient
         .from('voceros')
         .select('id_vocero')
         .eq('id_consejo', consejoId)
@@ -741,7 +741,7 @@ export const PerfilView = ({ user: authUser }: PerfilViewProps) => {
         return;
       }
       const cedulaNormalizada = normalizeCedula(cedula);
-      const { data, error } = await supabase
+      const { data, error } = await demoClient
         .from('responsables_gestion_comuna')
         .select('id_responsable')
         .eq('id_comuna', comunaId)
@@ -760,7 +760,7 @@ export const PerfilView = ({ user: authUser }: PerfilViewProps) => {
       return;
     }
     
-    const { data: existing } = await supabase
+    const { data: existing } = await demoClient
       .from('voceros')
       .select('id_vocero')
       .eq('id_consejo', consejoId)
@@ -787,7 +787,7 @@ export const PerfilView = ({ user: authUser }: PerfilViewProps) => {
         cedula_url: fotoCedulaUrl || null,
         rif_url: soporteRifUrl || null,
       };
-      const { error } = await supabase.from('voceros').insert([nuevoVocero]);
+      const { error } = await demoClient.from('voceros').insert([nuevoVocero]);
       if (error) throw error;
       showAlert("Éxito", "Perfil de vocero principal creado exitosamente.", "success");
       setVoceroExists(true);
@@ -828,7 +828,7 @@ export const PerfilView = ({ user: authUser }: PerfilViewProps) => {
         rif_fecha_vencimiento: rifExpiration || null,
         rif_ultima_actualizacion: new Date().toISOString(),
       };
-      const { error } = await supabase.from('responsables_gestion_comuna').insert([nuevoResponsable]);
+      const { error } = await demoClient.from('responsables_gestion_comuna').insert([nuevoResponsable]);
       if (error) throw error;
       showAlert("Éxito", "Perfil de responsable de gestión creado exitosamente.", "success");
       setResponsableExists(true);

@@ -6,8 +6,7 @@ import {
   Loader2, Eye, FileText, ArrowLeft, Trash2, MessageSquare, Edit,
   FileBarChart2, UserCheck, Calendar, ChevronDown, FileCheck, AlertCircle, RefreshCw
 } from "lucide-react";
-import { supabase } from "@/app/lib/supabaseClient";
-import type { User } from "@supabase/supabase-js";
+import { demoClient } from "@/app/lib/demoClient";
 import { useAuth } from "@/context/AuthContext";
 import { cn } from "@/app/lib/utils";
 import { AlertModal } from "@/app/components/AlertModal";
@@ -54,7 +53,7 @@ type RegistroUnificado = {
 };
 
 export const ProyectosView = () => {
-  const { user } = useAuth() as { user: User | null };
+  const { user } = useAuth();
   const [consejoId, setConsejoId] = useState<number | null>(null);
   const [noConsejo, setNoConsejo] = useState(false);
   const [proyectos, setProyectos] = useState<Proyecto[]>([]);
@@ -179,7 +178,7 @@ export const ProyectosView = () => {
   const fetchProyectos = async () => {
     if (!consejoId) return;
     setLoading(true);
-    const { data, error } = await supabase
+    const { data, error } = await demoClient
       .from('proyectos')
       .select('*')
       .eq('id_consejo', consejoId)
@@ -196,7 +195,7 @@ export const ProyectosView = () => {
 
   const fetchRendiciones = async () => {
     if (!consejoId) return;
-    const { data, error } = await supabase
+    const { data, error } = await demoClient
       .from('rendiciones')
       .select(`
         *,
@@ -228,7 +227,7 @@ export const ProyectosView = () => {
 
   const fetchSolicitudesProrroga = async () => {
     if (!consejoId) return;
-    const { data, error } = await supabase
+    const { data, error } = await demoClient
       .from('solicitudes_prorroga')
       .select(`
         *,
@@ -287,7 +286,7 @@ export const ProyectosView = () => {
   useEffect(() => {
     const fetchData = async () => {
       if (!user?.id) return;
-      const { data: consejoData, error } = await supabase
+      const { data: consejoData, error } = await demoClient
         .from('datos_consejo_comunal')
         .select('id_consejo')
         .or(`id_usuario.eq.${user.id},id_usuario_auxiliar.eq.${user.id}`)
@@ -300,7 +299,7 @@ export const ProyectosView = () => {
         setLoading(false);
       } else {
         setConsejoId(consejoData.id_consejo);
-        const { data: nudosData, error: nudosError } = await supabase
+        const { data: nudosData, error: nudosError } = await demoClient
           .from('nudos_criticos')
           .select('id_nudo, titulo, categoria_7t, personas_afectadas, descripcion')
           .eq('id_consejo', consejoData.id_consejo)
@@ -434,7 +433,7 @@ export const ProyectosView = () => {
     const fileExt = file.name.split('.').pop();
     const fileName = `acta_${Date.now()}.${fileExt}`;
     const filePath = `${consejoId}/proyectos/${proyectoId}/${fileName}`;
-    const { error } = await supabase.storage.from('proyectos_docs').upload(filePath, file);
+    const { error } = await demoClient.storage.from('proyectos_docs').upload(filePath, file);
     if (error) return null;
     return filePath;
   };
@@ -446,7 +445,7 @@ export const ProyectosView = () => {
       const fileExt = file.name.split('.').pop();
       const fileName = `${Date.now()}_${Math.random().toString(36).substring(7)}.${fileExt}`;
       const filePath = `${consejoId}/proyectos/${proyectoId}/fotos/${fileName}`;
-      const { error } = await supabase.storage.from('proyectos_docs').upload(filePath, file);
+      const { error } = await demoClient.storage.from('proyectos_docs').upload(filePath, file);
       if (error) continue;
       uploadedPaths.push(filePath);
     }
@@ -457,16 +456,16 @@ export const ProyectosView = () => {
     if (!consejoId) return;
     const bucketName = 'proyectos_docs';
     const folderPath = `${consejoId}/proyectos/${proyecto.id_proyecto}/`;
-    const { data: files, error: listError } = await supabase.storage.from(bucketName).list(folderPath, { limit: 100 });
+    const { data: files, error: listError } = await demoClient.storage.from(bucketName).list(folderPath, { limit: 100 });
     if (listError) return;
     if (files && files.length > 0) {
       const filePaths = files.map(file => `${folderPath}${file.name}`);
-      await supabase.storage.from(bucketName).remove(filePaths);
+      await demoClient.storage.from(bucketName).remove(filePaths);
     }
   };
 
   const getSignedUrl = async (relativePath: string, bucketName: string): Promise<string | null> => {
-    const { data, error } = await supabase.storage.from(bucketName).createSignedUrl(relativePath, 3600);
+    const { data, error } = await demoClient.storage.from(bucketName).createSignedUrl(relativePath, 3600);
     if (error) return null;
     return data.signedUrl;
   };
@@ -474,7 +473,7 @@ export const ProyectosView = () => {
   const generarCodigoProyecto = async (categoria: string, consejoId: number): Promise<string> => {
     const año = new Date().getFullYear();
     const prefijo = `${categoria}-${año}-${consejoId}`;
-    const { data, error } = await supabase
+    const { data, error } = await demoClient
       .from('proyectos')
       .select('codigo')
       .ilike('codigo', `${prefijo}-%`)
@@ -491,7 +490,7 @@ export const ProyectosView = () => {
 
   const verificarNudoDisponible = async (idNudo: number): Promise<boolean> => {
     if (!idNudo) return true;
-    const { data, error } = await supabase
+    const { data, error } = await demoClient
       .from('nudos_criticos')
       .select('id_proyecto')
       .eq('id_nudo', idNudo)
@@ -533,7 +532,7 @@ export const ProyectosView = () => {
         estado: formData.ente_financiamiento === 'Financiamiento externo' ? 'En Ejecución' : 'Propuesto',
         progreso: 0,
       };
-      const { data: proyectoData, error: insertError } = await supabase
+      const { data: proyectoData, error: insertError } = await demoClient
         .from('proyectos')
         .insert([nuevoProyecto])
         .select()
@@ -550,10 +549,10 @@ export const ProyectosView = () => {
       if (actaPath) updateData.acta_url = actaPath;
       if (fotosPaths.length > 0) updateData.fotos_antes_urls = fotosPaths;
       if (Object.keys(updateData).length > 0) {
-        await supabase.from('proyectos').update(updateData).eq('id_proyecto', proyectoId);
+        await demoClient.from('proyectos').update(updateData).eq('id_proyecto', proyectoId);
       }      
       if (formData.id_nudo) {
-        await supabase.from('nudos_criticos').update({ id_proyecto: proyectoId }).eq('id_nudo', parseInt(formData.id_nudo));
+        await demoClient.from('nudos_criticos').update({ id_proyecto: proyectoId }).eq('id_nudo', parseInt(formData.id_nudo));
       }
       await refreshAllData();
       showAlert('Proyecto creado', '✅ Proyecto creado exitosamente', 'success');
@@ -581,7 +580,7 @@ export const ProyectosView = () => {
   };
 
   const handleUpdateStatus = async (proyecto: Proyecto, nuevoEstado: string, nuevoProgreso: number, datos: any) => {
-    const { error } = await supabase
+    const { error } = await demoClient
       .from('proyectos')
       .update({ estado: nuevoEstado, progreso: nuevoProgreso, ...datos })
       .eq('id_proyecto', proyecto.id_proyecto);
@@ -599,7 +598,7 @@ export const ProyectosView = () => {
       async () => {
         try {
           await deleteProjectFiles(proyecto);
-          await supabase.from('proyectos').delete().eq('id_proyecto', proyecto.id_proyecto);
+          await demoClient.from('proyectos').delete().eq('id_proyecto', proyecto.id_proyecto);
           setProyectos(prev => prev.filter(p => p.id_proyecto !== proyecto.id_proyecto));
           showAlert('Eliminado', 'Proyecto eliminado correctamente', 'success');
         } catch (error) {
@@ -1295,7 +1294,7 @@ const ProyectoCard = ({
       if (proyecto.fotos_antes_urls && proyecto.fotos_antes_urls.length > 0) {
         setLoadingPhoto(true);
         const relativePath = proyecto.fotos_antes_urls[0];
-        const { data, error } = await supabase.storage
+        const { data, error } = await demoClient.storage
           .from('proyectos_docs')
           .createSignedUrl(relativePath, 60);
         if (data?.signedUrl) {

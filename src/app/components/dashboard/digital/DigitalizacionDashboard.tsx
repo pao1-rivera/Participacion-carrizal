@@ -37,7 +37,7 @@ import { useAuth } from '@/context/AuthContext';
 import { DashboardNavbar } from '../common/DashboardNavbar';
 import { useRouter } from 'next/navigation';
 import { SoporteView } from '../common/SoporteView';
-import { supabase } from '@/app/lib/supabaseClient';
+import { demoClient } from '@/app/lib/demoClient';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 
 // ---------- CONSTANTES ----------
@@ -84,14 +84,14 @@ const DashboardD = ({ user }: { user: any }) => {
       setLoadingError(null);
       try {
         // Obtener el rol del usuario desde JWT
-        const { data: { session } } = await supabase.auth.getSession();
+        const { data: { session } } = await demoClient.auth.getSession();
         const role = session?.user?.app_metadata?.role || session?.user?.user_metadata?.role || 'sin rol';
         setUserRole(role);
 
         // Obtener el id_comuna del usuario
         let comunaId = null;
         if (user?.id) {
-          const { data: salaData } = await supabase
+          const { data: salaData } = await demoClient
             .from('datos_sala_autogobierno')
             .select('id_comuna')
             .eq('id_usuario', user.id)
@@ -105,7 +105,7 @@ const DashboardD = ({ user }: { user: any }) => {
         // Obtener sectores si hay comuna
         let sectorIds: number[] = [];
         if (comunaId) {
-          const { data: sectores } = await supabase
+          const { data: sectores } = await demoClient
             .from('sectores')
             .select('id_sector')
             .eq('id_datos_comuna', comunaId);
@@ -116,7 +116,7 @@ const DashboardD = ({ user }: { user: any }) => {
         }
 
         // 1. Total de consejos comunales
-        let consejosQuery = supabase.from('datos_consejo_comunal').select('id_consejo');
+        let consejosQuery = demoClient.from('datos_consejo_comunal').select('id_consejo');
         if (sectorIds.length > 0) {
           consejosQuery = consejosQuery.in('id_sector', sectorIds);
         }
@@ -132,7 +132,7 @@ const DashboardD = ({ user }: { user: any }) => {
         const consejoIds = consejosData?.map(c => c.id_consejo) || [];
 
         // 2. Total de salas de autogobierno
-        let salasQuery = supabase.from('datos_sala_autogobierno').select('id_sala', { count: 'exact', head: true });
+        let salasQuery = demoClient.from('datos_sala_autogobierno').select('id_sala', { count: 'exact', head: true });
         if (comunaId) {
           salasQuery = salasQuery.eq('id_comuna', comunaId);
         }
@@ -143,12 +143,12 @@ const DashboardD = ({ user }: { user: any }) => {
         if (comunaId) {
           totalComunas = 1;
         } else {
-          const { count } = await supabase.from('datos_comuna').select('id_comuna', { count: 'exact', head: true });
+          const { count } = await demoClient.from('datos_comuna').select('id_comuna', { count: 'exact', head: true });
           totalComunas = count || 0;
         }
 
         // 4. Total de voceros
-        const { count: totalVoceros } = await supabase.from('voceros').select('id_vocero', { count: 'exact', head: true });
+        const { count: totalVoceros } = await demoClient.from('voceros').select('id_vocero', { count: 'exact', head: true });
 
         // 5. Nudos críticos
         let nudosAlta = 0, nudosMedia = 0, nudosBaja = 0, totalNudos = 0;
@@ -162,7 +162,7 @@ const DashboardD = ({ user }: { user: any }) => {
         };
         
         if (consejoIds.length > 0) {
-          const { data: nudosConsejo } = await supabase
+          const { data: nudosConsejo } = await demoClient
             .from('nudos_criticos')
             .select('gravedad')
             .in('id_consejo', consejoIds);
@@ -183,12 +183,12 @@ const DashboardD = ({ user }: { user: any }) => {
         if (comunaId) {
           comunaIdsConsulta = [comunaId];
         } else {
-          const { data: todasComunas } = await supabase.from('datos_comuna').select('id_comuna').eq('activo', true);
+          const { data: todasComunas } = await demoClient.from('datos_comuna').select('id_comuna').eq('activo', true);
           if (todasComunas) comunaIdsConsulta = todasComunas.map(c => c.id_comuna);
         }
 
         if (comunaIdsConsulta.length > 0) {
-          const { data: nudosComuna } = await supabase
+          const { data: nudosComuna } = await demoClient
             .from('nudos_criticos_comuna')
             .select('gravedad')
             .in('id_comuna', comunaIdsConsulta);
@@ -207,7 +207,7 @@ const DashboardD = ({ user }: { user: any }) => {
         // 6. Proyectos
         let totalProyectos = 0;
         if (consejoIds.length > 0) {
-          const { count } = await supabase
+          const { count } = await demoClient
             .from('proyectos')
             .select('id_proyecto', { count: 'exact', head: true })
             .in('id_consejo', consejoIds);
@@ -215,17 +215,17 @@ const DashboardD = ({ user }: { user: any }) => {
         }
 
         // 7. Adultos mayores
-        let adultosQuery = supabase.from('adultos_mayores').select('id_adulto', { count: 'exact', head: true });
+        let adultosQuery = demoClient.from('adultos_mayores').select('id_adulto', { count: 'exact', head: true });
         if (comunaId) adultosQuery = adultosQuery.eq('id_comuna', comunaId);
         const { count: totalAdultosMayores } = await adultosQuery;
 
         // 8. Diagnósticos digitales
-        let diagnosticosQuery = supabase.from('analfabetismo_digital').select('id_registro', { count: 'exact', head: true });
+        let diagnosticosQuery = demoClient.from('analfabetismo_digital').select('id_registro', { count: 'exact', head: true });
         if (comunaId) diagnosticosQuery = diagnosticosQuery.eq('id_comuna', comunaId);
         const { count: totalDiagnosticos } = await diagnosticosQuery;
 
         // ========== 9. INFRAESTRUCTURA ==========
-        const { data: infraData } = await supabase
+        const { data: infraData } = await demoClient
           .from('infraestructura_sala')
           .select(`
             estado_estructural,

@@ -23,7 +23,7 @@ import {
   TrendingUp
 } from "lucide-react";
 import { cn } from "@/app/lib/utils";
-import { supabase } from "@/app/lib/supabaseClient";
+import { demoClient } from "@/app/lib/demoClient";
 import { useAuth } from "@/context/AuthContext";
 
 interface DashboardOverviewProps {
@@ -100,7 +100,7 @@ export const DashboardOverview = ({
       }
 
       // 1. Obtener id_comuna (dueño o auxiliar)
-      const { data: comunaData, error: comunaError } = await supabase
+      const { data: comunaData, error: comunaError } = await demoClient
         .from('datos_comuna')
         .select('id_comuna')
         .or(`id_usuario.eq.${user.id},id_usuario_auxiliar.eq.${user.id}`)
@@ -130,7 +130,7 @@ export const DashboardOverview = ({
 
       // 2. Cargar estadísticas (código original de fetchStats)
       try {
-        const { data: sectores, error: sectError } = await supabase
+        const { data: sectores, error: sectError } = await demoClient
           .from('sectores')
           .select('id_sector')
           .eq('id_datos_comuna', idComuna)
@@ -140,7 +140,7 @@ export const DashboardOverview = ({
         let consejoIds: number[] = [];
         if (sectores && sectores.length > 0) {
           const sectorIds = sectores.map(s => s.id_sector);
-          const { data: consejosData, error: consError } = await supabase
+          const { data: consejosData, error: consError } = await demoClient
             .from('datos_consejo_comunal')
             .select('id_consejo')
             .in('id_sector', sectorIds);
@@ -164,19 +164,19 @@ export const DashboardOverview = ({
         }
 
         const queries = [
-          supabase.from('asambleas_comuna').select('*', { count: 'exact', head: true }).eq('id_comuna', idComuna),
-          supabase.from('asambleas').select('*', { count: 'exact', head: true }).in('id_consejo', consejoIds),
-          supabase.from('asambleas_comuna').select('fecha, motivo, hora, lugar').eq('id_comuna', idComuna).order('fecha', { ascending: false }).limit(1),
-          supabase.from('asambleas').select(`fecha, motivo, hora, lugar, datos_consejo_comunal(nombre_consejo)`).in('id_consejo', consejoIds).order('fecha', { ascending: false }).limit(1),
-          supabase.from('censo_fichas').select('id_ficha').in('id_consejo', consejoIds),
-          supabase.from('nudos_criticos_comuna').select('*', { count: 'exact', head: true }).eq('id_comuna', idComuna),
-          supabase.from('nudos_criticos_comuna').select('categoria_7t').eq('id_comuna', idComuna),
-          supabase.from('nudos_criticos').select('*', { count: 'exact', head: true }).in('id_consejo', consejoIds),
-          supabase.from('nudos_criticos').select('categoria_7t').in('id_consejo', consejoIds),
-          supabase.from('proyectos').select('*', { count: 'exact', head: true }).in('id_consejo', consejoIds).eq('estado', 'En Ejecución'),
-          supabase.from('proyectos').select('nombre, progreso, estado').in('id_consejo', consejoIds).neq('estado', 'Propuesto').order('progreso', { ascending: false }).limit(5),
-          supabase.from('asambleas_comuna').select('fecha').eq('id_comuna', idComuna).gte('fecha', new Date(Date.now() - 12 * 7 * 24 * 60 * 60 * 1000).toISOString()),
-          supabase.from('asambleas').select('fecha').in('id_consejo', consejoIds).gte('fecha', new Date(Date.now() - 12 * 7 * 24 * 60 * 60 * 1000).toISOString())
+          demoClient.from('asambleas_comuna').select('*', { count: 'exact', head: true }).eq('id_comuna', idComuna),
+          demoClient.from('asambleas').select('*', { count: 'exact', head: true }).in('id_consejo', consejoIds),
+          demoClient.from('asambleas_comuna').select('fecha, motivo, hora, lugar').eq('id_comuna', idComuna).order('fecha', { ascending: false }).limit(1),
+          demoClient.from('asambleas').select(`fecha, motivo, hora, lugar, datos_consejo_comunal(nombre_consejo)`).in('id_consejo', consejoIds).order('fecha', { ascending: false }).limit(1),
+          demoClient.from('censo_fichas').select('id_ficha').in('id_consejo', consejoIds),
+          demoClient.from('nudos_criticos_comuna').select('*', { count: 'exact', head: true }).eq('id_comuna', idComuna),
+          demoClient.from('nudos_criticos_comuna').select('categoria_7t').eq('id_comuna', idComuna),
+          demoClient.from('nudos_criticos').select('*', { count: 'exact', head: true }).in('id_consejo', consejoIds),
+          demoClient.from('nudos_criticos').select('categoria_7t').in('id_consejo', consejoIds),
+          demoClient.from('proyectos').select('*', { count: 'exact', head: true }).in('id_consejo', consejoIds).eq('estado', 'En Ejecución'),
+          demoClient.from('proyectos').select('nombre, progreso, estado').in('id_consejo', consejoIds).neq('estado', 'Propuesto').order('progreso', { ascending: false }).limit(5),
+          demoClient.from('asambleas_comuna').select('fecha').eq('id_comuna', idComuna).gte('fecha', new Date(Date.now() - 12 * 7 * 24 * 60 * 60 * 1000).toISOString()),
+          demoClient.from('asambleas').select('fecha').in('id_consejo', consejoIds).gte('fecha', new Date(Date.now() - 12 * 7 * 24 * 60 * 60 * 1000).toISOString())
         ];
 
         const results = await Promise.allSettled(queries);
@@ -211,7 +211,7 @@ export const DashboardOverview = ({
         let poblacion = 0;
         if (fichas.length > 0) {
           const fichasIds = fichas.map(f => f.id_ficha);
-          const { count: familiaresCount } = await supabase
+          const { count: familiaresCount } = await demoClient
             .from('censo_familiares')
             .select('*', { count: 'exact', head: true })
             .in('id_ficha', fichasIds);

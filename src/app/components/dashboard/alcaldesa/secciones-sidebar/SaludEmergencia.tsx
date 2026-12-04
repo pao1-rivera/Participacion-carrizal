@@ -26,7 +26,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '@/app/lib/utils';
-import { supabase } from '@/app/lib/supabaseClient';
+import { demoClient } from '@/app/lib/demoClient';
 import { useAuth } from '@/context/AuthContext';
 
 interface DigitalData {
@@ -76,7 +76,7 @@ export const SaludEmergencias = () => {
       setLoading(true);
       try {
         // Obtener consejos comunales
-        const { data: consejosData, error: ccError } = await supabase
+        const { data: consejosData, error: ccError } = await demoClient
           .from('datos_consejo_comunal')
           .select('id_consejo, nombre_consejo');
         
@@ -85,7 +85,7 @@ export const SaludEmergencias = () => {
         }
 
         // Obtener registros de alfabetismo digital
-        const { data: registrosData, error: regError } = await supabase
+        const { data: registrosData, error: regError } = await demoClient
           .from('analfabetismo_digital')
           .select('*')
           .order('created_at', { ascending: false });

@@ -8,7 +8,7 @@ import {
   Users, Building2, UserPlus, FileCheck
 } from "lucide-react";
 import { cn } from "@/app/lib/utils";
-import { supabase } from "@/app/lib/supabaseClient";
+import { demoClient } from "@/app/lib/demoClient";
 import { useAuth } from "@/context/AuthContext";
 import { AlertModal } from "@/app/components/AlertModal";
 
@@ -38,7 +38,7 @@ const getSignedUrlFromPublicUrl = async (pathOrUrl: string | null): Promise<stri
   let bucketName = null;
 
   for (const bucket of buckets) {
-    const searchString = `/storage/v1/object/public/${bucket}/`;
+    const searchString = `/demo-files/${bucket}/`;
     if (pathOrUrl.includes(searchString)) {
       bucketName = bucket;
       const pathStart = pathOrUrl.indexOf(searchString);
@@ -60,7 +60,7 @@ const getSignedUrlFromPublicUrl = async (pathOrUrl: string | null): Promise<stri
     relativePath = relativePath.replace(/^\/+/, '');
   }
 
-  const { data, error } = await supabase.storage
+  const { data, error } = await demoClient.storage
     .from(bucketName)
     .createSignedUrl(relativePath, 3600);
 
@@ -213,14 +213,14 @@ export const GestionSection = () => {
   useEffect(() => {
     const fetchUserData = async () => {
       if (!user?.id) return;
-      const { data: perfil } = await supabase
+      const { data: perfil } = await demoClient
         .from('perfil_usuario')
         .select('cedula')
         .eq('id_usuario', user.id)
         .single();
       if (perfil) setUserCedula(perfil.cedula);
       
-      const { data: comuna } = await supabase
+      const { data: comuna } = await demoClient
         .from('datos_comuna')
         .select('id_usuario')
         .eq('id_comuna', comunaId)
@@ -259,7 +259,7 @@ export const GestionSection = () => {
   useEffect(() => {
     const fetchComunaId = async () => {
       if (!user?.id) return;
-      const { data, error } = await supabase
+      const { data, error } = await demoClient
         .from('datos_comuna')
         .select('id_comuna, id_usuario')
         .or(`id_usuario.eq.${user.id},id_usuario_auxiliar.eq.${user.id}`)
@@ -282,7 +282,7 @@ export const GestionSection = () => {
     if (!comunaId) return;
     const fetchResponsables = async () => {
       setLoading(true);
-      const { data, error } = await supabase
+      const { data, error } = await demoClient
         .from('responsables_gestion_comuna')
         .select('*')
         .eq('id_comuna', comunaId)
@@ -301,7 +301,7 @@ export const GestionSection = () => {
     const fileName = `responsable_${responsableId}_${type}_${Date.now()}.${fileExt}`;
     const filePath = `${comunaId}/responsables/${fileName}`;
 
-    const { error } = await supabase.storage
+    const { error } = await demoClient.storage
       .from('documentos_comuna')
       .upload(filePath, file, { upsert: true });
 
@@ -317,7 +317,7 @@ export const GestionSection = () => {
     const bucketName = 'documentos_comuna';
     let relativePath = pathOrUrl;
 
-    const searchString = `/storage/v1/object/public/${bucketName}/`;
+    const searchString = `/demo-files/${bucketName}/`;
     if (pathOrUrl.includes(searchString)) {
       const pathStart = pathOrUrl.indexOf(searchString);
       if (pathStart !== -1) {
@@ -325,7 +325,7 @@ export const GestionSection = () => {
       }
     }
 
-    const { error } = await supabase.storage
+    const { error } = await demoClient.storage
       .from(bucketName)
       .remove([relativePath]);
 
@@ -382,7 +382,7 @@ export const GestionSection = () => {
       rif_ultima_actualizacion: null,
     };
 
-    const { data, error } = await supabase
+    const { data, error } = await demoClient
       .from('responsables_gestion_comuna')
       .insert([nuevoResponsable])
       .select()
@@ -414,7 +414,7 @@ export const GestionSection = () => {
     }
 
     if (Object.keys(updateData).length > 0) {
-      const { error: updateError } = await supabase
+      const { error: updateError } = await demoClient
         .from('responsables_gestion_comuna')
         .update(updateData)
         .eq('id_responsable', responsableId);
@@ -445,51 +445,16 @@ export const GestionSection = () => {
     }
 
     try {
-      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
-      if (sessionError) {
-        console.error('Error obteniendo sesión:', sessionError);
-        showAlert('Error', 'Error de sesión. Por favor, recarga la página.', 'danger');
-        return;
-      }
-      if (!session) {
-        showAlert('Error', 'No hay sesión activa. Inicia sesión nuevamente.', 'danger');
-        return;
-      }
-      await supabase.auth.refreshSession();
-      const { data: { session: refreshedSession } } = await supabase.auth.getSession();
-      const token = refreshedSession?.access_token || session.access_token;
+      const { error } = await demoClient
+        .from('responsables_gestion_comuna')
+        .update({ es_auxiliar: true, email_auxiliar: auxEmail })
+        .eq('id_responsable', selectedAuxResponsable.id_responsable);
+      if (error) throw error;
 
-      const response = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/create-auxiliar`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify({
-          tipo: 'comuna',
-          email: auxEmail,
-          password: auxPassword,
-          nombre: selectedAuxResponsable.nombre_g,
-          apellido: selectedAuxResponsable.apellido_g,
-          cedula: selectedAuxResponsable.cedula,
-          comunaId: comunaId,
-          responsableId: selectedAuxResponsable.id_responsable
-        })
-      });
-
-      const result = await response.json();
-      if (!response.ok) {
-  const result = await response.json();
-  console.error('Respuesta error:', result);
-  // Mostrar el mensaje de error que viene del backend
-  showAlert('Error', result.error || 'Error al asignar auxiliar', 'danger');
-  return;
-}
-      
-      showAlert('Éxito', 'Auxiliar asignado correctamente', 'success');
+      showAlert('Éxito', 'Responsable marcado como auxiliar en los datos locales de demo. No se creó una cuenta de acceso.', 'success');
       setShowAuxiliarModal(false);
       
-      const { data: refreshed } = await supabase
+      const { data: refreshed } = await demoClient
         .from('responsables_gestion_comuna')
         .select('*')
         .eq('id_comuna', comunaId)
@@ -602,7 +567,7 @@ export const GestionSection = () => {
     updatedData.cedula_url = newCedulaUrl;
     updatedData.rif_fecha_vencimiento = manualVencimiento || null;
 
-    const { error } = await supabase
+    const { error } = await demoClient
       .from('responsables_gestion_comuna')
       .update(updatedData)
       .eq('id_responsable', editingItem.id_responsable);
@@ -630,7 +595,7 @@ export const GestionSection = () => {
       'Confirmar eliminación',
       '¿Está seguro de eliminar este responsable? Esta acción también borrará sus documentos adjuntos de forma permanente.',
       async () => {
-        const { error } = await supabase
+        const { error } = await demoClient
           .from('responsables_gestion_comuna')
           .delete()
           .eq('id_responsable', id_responsable); 

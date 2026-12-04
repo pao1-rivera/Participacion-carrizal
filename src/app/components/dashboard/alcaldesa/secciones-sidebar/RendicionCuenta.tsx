@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '@/app/lib/utils';
-import { supabase } from '@/app/lib/supabaseClient';
+import { demoClient } from '@/app/lib/demoClient';
 import { useAuth } from '@/context/AuthContext';
 import { AlertModal } from '@/app/components/AlertModal';
 
@@ -110,8 +110,8 @@ const cleanPath = (path: string): string => {
 const getPublicDocumentUrl = (bucket: string, path: string): string | null => {
   const cleaned = cleanPath(path);
   if (!cleaned) return null;
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://dqpuwdgfunwzrejkjmhi.supabase.co';
-  return `${supabaseUrl}/storage/v1/object/public/${bucket}/${cleaned}`;
+  if (cleaned.startsWith('http') || cleaned.startsWith('data:')) return cleaned;
+  return demoClient.storage.from(bucket).getPublicUrl(cleaned).data.publicUrl || null;
 };
 
 // Obtener URL firmada (bucket privado)
@@ -120,9 +120,9 @@ const getSignedUrlForDocument = async (bucket: string, path: string): Promise<st
   if (!cleaned) return null;
 
   let relativePath = cleaned;
-  const publicPattern = new RegExp(`/storage/v1/object/public/${bucket}/`);
+  const publicPattern = new RegExp(`/demo-files/${bucket}/`);
   if (publicPattern.test(cleaned)) {
-    relativePath = cleaned.split(`/storage/v1/object/public/${bucket}/`)[1];
+    relativePath = cleaned.split(`/demo-files/${bucket}/`)[1];
   } else if (cleaned.startsWith('http')) {
     const match = cleaned.match(/\/storage\/v1\/object\/public\/[^/]+\/(.+)$/);
     if (match) relativePath = match[1];
@@ -132,7 +132,7 @@ const getSignedUrlForDocument = async (bucket: string, path: string): Promise<st
   relativePath = relativePath.replace(/\s/g, '');
 
   try {
-    const { data, error } = await supabase.storage
+    const { data, error } = await demoClient.storage
       .from(bucket)
       .createSignedUrl(relativePath, 60 * 5);
     if (error) {
@@ -186,7 +186,7 @@ export const RendicionCuentas = () => {
         return;
       }
 
-      const { data: { user: userData } } = await supabase.auth.getUser();
+      const { data: { user: userData } } = await demoClient.auth.getUser();
       const appMetadata = userData?.app_metadata as any;
       const nivel = appMetadata?.nivel_jerarquia || 0;
       setNivelJerarquia(nivel);
@@ -194,14 +194,14 @@ export const RendicionCuentas = () => {
       setIsSuperUser(nivel >= 5);
       setIsRoleSuperior(nivel <= 2);
 
-      const { data: consejoData } = await supabase
+      const { data: consejoData } = await demoClient
         .from('datos_consejo_comunal')
         .select('id_consejo')
         .or(`id_usuario.eq.${user.id},id_usuario_auxiliar.eq.${user.id}`)
         .maybeSingle();
       if (consejoData) setConsejoId(consejoData.id_consejo);
 
-      const { data: comunaData } = await supabase
+      const { data: comunaData } = await demoClient
         .from('datos_comuna')
         .select('id_comuna')
         .or(`id_usuario.eq.${user.id},id_usuario_auxiliar.eq.${user.id}`)
@@ -217,7 +217,7 @@ export const RendicionCuentas = () => {
     setLoading(true);
     try {
       // Proyectos consejo
-      let proyectosQuery = supabase.from('proyectos').select('*');
+      let proyectosQuery = demoClient.from('proyectos').select('*');
       if (!isSuperUser && !isRoleSuperior && consejoId) {
         proyectosQuery = proyectosQuery.eq('id_consejo', consejoId);
       }
@@ -225,7 +225,7 @@ export const RendicionCuentas = () => {
       if (proyectosError) console.error('Error proyectos:', proyectosError);
 
       // Proyectos comuna
-      let proyectosComunaQuery = supabase.from('proyectos_comuna').select('*');
+      let proyectosComunaQuery = demoClient.from('proyectos_comuna').select('*');
       if (!isSuperUser && !isRoleSuperior && comunaId) {
         proyectosComunaQuery = proyectosComunaQuery.eq('id_comuna', comunaId);
       }
@@ -236,7 +236,7 @@ export const RendicionCuentas = () => {
       const consejoIds = [...new Set((proyectosData || []).map(p => p.id_consejo).filter(Boolean))];
       let consejoMap: Record<number, string> = {};
       if (consejoIds.length) {
-        const { data: consejos, error: e } = await supabase
+        const { data: consejos, error: e } = await demoClient
           .from('datos_consejo_comunal')
           .select('id_consejo, nombre_consejo')
           .in('id_consejo', consejoIds);
@@ -248,7 +248,7 @@ export const RendicionCuentas = () => {
       const comunaIds = [...new Set((proyectosComunaData || []).map(p => p.id_comuna).filter(Boolean))];
       let comunaMap: Record<number, string> = {};
       if (comunaIds.length) {
-        const { data: comunas, error: e } = await supabase
+        const { data: comunas, error: e } = await demoClient
           .from('datos_comuna')
           .select('id_comuna, nombre_comuna')
           .in('id_comuna', comunaIds);
@@ -269,7 +269,7 @@ export const RendicionCuentas = () => {
       setProyectos(todosProyectos);
 
       // Solicitudes de prórroga (solo consejo)
-      let solicitudesQuery = supabase
+      let solicitudesQuery = demoClient
         .from('solicitudes_prorroga')
         .select(`
           *,
@@ -294,7 +294,7 @@ export const RendicionCuentas = () => {
       const rendicionesConTipo: Rendicion[] = [];
 
       // --- Rendiciones de consejo (bucket: rendiciones, público) ---
-      const { data: rendConsejo, error: err1 } = await supabase
+      const { data: rendConsejo, error: err1 } = await demoClient
         .from('rendiciones')
         .select(`
           *,
@@ -315,7 +315,7 @@ export const RendicionCuentas = () => {
       }
 
       // --- Rendiciones de comuna (bucket: rendiciones_comuna, privado) ---
-      const { data: rendComunaRaw, error: err2 } = await supabase
+      const { data: rendComunaRaw, error: err2 } = await demoClient
         .from('rendiciones_comuna')
         .select('*')
         .order('created_at', { ascending: false });
@@ -324,7 +324,7 @@ export const RendicionCuentas = () => {
         const proyectoIds = [...new Set(rendComunaRaw.map(r => r.id_proyecto).filter(Boolean))];
         let proyectosComunaMap: Record<number, Proyecto> = {};
         if (proyectoIds.length) {
-          const { data: proyComuna } = await supabase
+          const { data: proyComuna } = await demoClient
             .from('proyectos_comuna')
             .select('id_proyecto, nombre, codigo, categoria_7t, ente_financiamiento, presupuesto, id_comuna')
             .in('id_proyecto', proyectoIds);
@@ -352,7 +352,7 @@ export const RendicionCuentas = () => {
 
       // Voceros consejo
       if (isSuperUser || isRoleSuperior) {
-        const { data: vocC, error: errVocC } = await supabase
+        const { data: vocC, error: errVocC } = await demoClient
           .from('voceros')
           .select('id_vocero, nombre_completo, cedula')
           .eq('es_firmante', true);
@@ -360,7 +360,7 @@ export const RendicionCuentas = () => {
         setVocerosConsejo(vocC || []);
       } else {
         if (consejoId) {
-          const { data: vocC, error: errVocC } = await supabase
+          const { data: vocC, error: errVocC } = await demoClient
             .from('voceros')
             .select('id_vocero, nombre_completo, cedula')
             .eq('id_consejo', consejoId)
@@ -372,7 +372,7 @@ export const RendicionCuentas = () => {
 
       // Voceros comuna
       if (isSuperUser || isRoleSuperior) {
-        const { data: vocCm, error: errVocCm } = await supabase
+        const { data: vocCm, error: errVocCm } = await demoClient
           .from('voceros_comuna')
           .select('id_voceroc, nombre_completo, cedula');
         if (errVocCm) console.error('Error cargando voceros comuna:', errVocCm);
@@ -386,7 +386,7 @@ export const RendicionCuentas = () => {
         }
       } else {
         if (comunaId) {
-          const { data: vocCm, error: errVocCm } = await supabase
+          const { data: vocCm, error: errVocCm } = await demoClient
             .from('voceros_comuna')
             .select('id_voceroc, nombre_completo, cedula')
             .eq('id_comuna', comunaId);
@@ -448,7 +448,7 @@ export const RendicionCuentas = () => {
         return;
       }
 
-      const { error: updateError } = await supabase
+      const { error: updateError } = await demoClient
         .from('solicitudes_prorroga')
         .update({
           estado: 'aprobada',
@@ -461,7 +461,7 @@ export const RendicionCuentas = () => {
       if (updateError) throw updateError;
 
       if (nuevoPresupuesto && nuevoPresupuesto !== solicitud.presupuesto_estimado) {
-        const { error: projError } = await supabase
+        const { error: projError } = await demoClient
           .from('proyectos')
           .update({ presupuesto_asignado: nuevoPresupuesto })
           .eq('id_proyecto', solicitud.id_proyecto);
@@ -509,7 +509,7 @@ export const RendicionCuentas = () => {
         setAlert({ open: true, title: 'Sin permisos', message: 'No tiene permisos para rechazar prórrogas', type: 'warning' });
         return;
       }
-      const { error } = await supabase
+      const { error } = await demoClient
         .from('solicitudes_prorroga')
         .update({
           estado: 'rechazada',

@@ -8,7 +8,7 @@ import {
   Users, Loader2, Search, Eye, HelpCircle, Briefcase, Wifi, TrendingUp, AlertTriangle, ShieldAlert
 } from "lucide-react";
 import { cn } from "@/app/lib/utils";
-import { supabase } from "@/app/lib/supabaseClient";
+import { demoClient } from "@/app/lib/demoClient";
 import { useAuth } from "@/context/AuthContext";
 
 // ==================== CONSTANTES ====================
@@ -132,7 +132,7 @@ export const Alfabetizacion = () => {
         setIsAuthorized(true);
 
         // 1. Obtener los consejos comunales para traducir IDs a Nombres
-        const { data: consejosData, error: ccError } = await supabase
+        const { data: consejosData, error: ccError } = await demoClient
           .from('datos_consejo_comunal')
           .select('id_consejo, nombre_consejo');
         
@@ -140,7 +140,7 @@ export const Alfabetizacion = () => {
         setConsejos(consejosData || []);
 
         // 2. Intentar descargar la tabla completa
-        const { data: registrosData, error: regError } = await supabase
+        const { data: registrosData, error: regError } = await demoClient
           .from('analfabetismo_digital')
           .select('*')
           .order('created_at', { ascending: false });
@@ -149,8 +149,8 @@ export const Alfabetizacion = () => {
         setRegistros(registrosData || []);
 
       } catch (error: any) {
-        console.error("Error en consulta Supabase:", error);
-        setErrorMessage("Error de políticas RLS o pérdida de conexión con Supabase.");
+        console.error("Error en consulta demoClient:", error);
+        setErrorMessage("Error de políticas RLS o pérdida de conexión con demoClient.");
       } finally {
         setLoadingData(false);
       }
@@ -191,7 +191,7 @@ export const Alfabetizacion = () => {
       {errorMessage && (
         <div className="p-4 bg-red-50 text-red-600 rounded-2xl border border-red-100 flex items-center gap-2 text-xs font-bold uppercase">
           <AlertTriangle size={16} />
-          {errorMessage} (Verifica las políticas RLS en tu consola de Supabase)
+          {errorMessage} (Verifica las políticas RLS en tu consola de demoClient)
         </div>
       )}
 

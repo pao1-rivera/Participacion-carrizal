@@ -8,7 +8,7 @@ import {
     ChevronLeft, ChevronRight, Calendar, Loader2
 } from 'lucide-react';
 import { cn } from '@/app/lib/utils';
-import { supabase } from '@/app/lib/supabaseClient';
+import { demoClient } from '@/app/lib/demoClient';
 import { motion, AnimatePresence } from 'framer-motion';
 
 interface AuditLog {
@@ -80,7 +80,7 @@ export const LogsAuditoria: React.FC<LogsAuditoriaProps> = ({
         setError(null);
 
         try {
-            let query = supabase
+            let query = demoClient
                 .from(LOGS_TABLE)
                 .select('*', { count: 'exact' });
 
@@ -91,7 +91,7 @@ export const LogsAuditoria: React.FC<LogsAuditoriaProps> = ({
             if (countError) throw countError;
             setTotalLogs(count || 0);
 
-            let dataQuery = supabase
+            let dataQuery = demoClient
                 .from(LOGS_TABLE)
                 .select('*')
                 .order('created_at', { ascending: false })
@@ -130,7 +130,7 @@ export const LogsAuditoria: React.FC<LogsAuditoriaProps> = ({
         } catch (error: any) {
             console.error('❌ Error en fetchLogs:', error);
             if (error.message?.includes('relation') || error.code === '42P01') {
-                setError('La tabla de logs aún no existe. Ejecuta el script de creación en Supabase.');
+                setError('La tabla de logs aún no existe. Ejecuta el script de creación en demoClient.');
             } else {
                 setError(error.message || 'Error al cargar los logs');
             }

@@ -6,7 +6,7 @@ import {
   Eye, XCircle, ChevronLeft, ChevronRight, Loader2
 } from 'lucide-react';
 import { cn } from '@/app/lib/utils';
-import { supabase } from '@/app/lib/supabaseClient';
+import { demoClient } from '@/app/lib/demoClient';
 import { useAuth } from '@/context/AuthContext';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -66,26 +66,26 @@ export const GestionTerritorial = () => {
     try {
       const personal: PersonalTerritorial[] = [];
 
-      const { data: consejosComunales } = await supabase
+      const { data: consejosComunales } = await demoClient
         .from('datos_consejo_comunal')
         .select('id_consejo, nombre_consejo');
       const consejosMap = new Map();
       if (consejosComunales) consejosComunales.forEach(c => consejosMap.set(c.id_consejo, c.nombre_consejo));
 
-      const { data: comunas } = await supabase
+      const { data: comunas } = await demoClient
         .from('datos_comuna')
         .select('id_comuna, nombre_comuna');
       const comunasMap = new Map();
       if (comunas) comunas.forEach(c => comunasMap.set(c.id_comuna, c.nombre_comuna));
 
       // Responsables de consejos
-      const { data: consejosConUsuarios } = await supabase
+      const { data: consejosConUsuarios } = await demoClient
         .from('datos_consejo_comunal')
         .select('id_consejo, nombre_consejo, id_usuario')
         .not('id_usuario', 'is', null);
       if (consejosConUsuarios && consejosConUsuarios.length) {
         const userIds = [...new Set(consejosConUsuarios.map(c => c.id_usuario))];
-        const { data: perfiles } = await supabase
+        const { data: perfiles } = await demoClient
           .from('perfil_usuario')
           .select('id_usuario, nombre, apellido, cedula, telefono, email')
           .in('id_usuario', userIds);
@@ -112,13 +112,13 @@ export const GestionTerritorial = () => {
       }
 
       // Responsables de comunas
-      const { data: comunasConUsuarios } = await supabase
+      const { data: comunasConUsuarios } = await demoClient
         .from('datos_comuna')
         .select('id_comuna, nombre_comuna, id_usuario')
         .not('id_usuario', 'is', null);
       if (comunasConUsuarios && comunasConUsuarios.length) {
         const userIds = [...new Set(comunasConUsuarios.map(c => c.id_usuario))];
-        const { data: perfiles } = await supabase
+        const { data: perfiles } = await demoClient
           .from('perfil_usuario')
           .select('id_usuario, nombre, apellido, cedula, telefono, email')
           .in('id_usuario', userIds);
@@ -145,13 +145,13 @@ export const GestionTerritorial = () => {
       }
 
       // Responsables de salas
-      const { data: salasConUsuarios } = await supabase
+      const { data: salasConUsuarios } = await demoClient
         .from('datos_sala_autogobierno')
         .select('id_sala, nombre_sala, id_usuario')
         .not('id_usuario', 'is', null);
       if (salasConUsuarios && salasConUsuarios.length) {
         const userIds = [...new Set(salasConUsuarios.map(s => s.id_usuario))];
-        const { data: perfiles } = await supabase
+        const { data: perfiles } = await demoClient
           .from('perfil_usuario')
           .select('id_usuario, nombre, apellido, cedula, telefono, email')
           .in('id_usuario', userIds);
@@ -178,7 +178,7 @@ export const GestionTerritorial = () => {
       }
 
       // Voceros de consejos
-      const { data: vocerosConsejo } = await supabase
+      const { data: vocerosConsejo } = await demoClient
         .from('voceros')
         .select('id_vocero, nombre_completo, cedula, unidad, comite, telefono, id_consejo');
       if (vocerosConsejo && vocerosConsejo.length) {
@@ -204,7 +204,7 @@ export const GestionTerritorial = () => {
       }
 
       // Voceros de comunas
-      const { data: vocerosComuna } = await supabase
+      const { data: vocerosComuna } = await demoClient
         .from('voceros_comuna')
         .select('id_voceroc, nombre_completo, cedula, unidad, comite, telefono, id_comuna');
       if (vocerosComuna && vocerosComuna.length) {

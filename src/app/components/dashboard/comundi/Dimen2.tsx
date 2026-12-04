@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '@/app/lib/utils';
-import { supabase } from '@/app/lib/supabaseClient';
+import { demoClient } from '@/app/lib/demoClient';
 
 // ==================== COMPONENTES DE UI REUTILIZABLES ====================
 // Tarjeta clickeable para estadísticas
@@ -71,7 +71,7 @@ const isExcellentOrGood = (value: string | null): boolean => {
 };
 
 const getTotalSalas = async (): Promise<number> => {
-  const { count, error } = await supabase
+  const { count, error } = await demoClient
     .from('datos_sala_autogobierno')
     .select('*', { count: 'exact', head: true });
   if (error) {
@@ -114,7 +114,7 @@ const EspacioFisicoList = () => {
       const total = await getTotalSalas();
       setTotalSalas(total);
       
-      const { data: infra, error } = await supabase
+      const { data: infra, error } = await demoClient
         .from('infraestructura_sala')
         .select(`
           id_infraestructura,
@@ -372,7 +372,7 @@ const ConectividadHardwareList = () => {
       const total = await getTotalSalas();
       setTotalSalas(total);
       
-      const { data: infra, error } = await supabase
+      const { data: infra, error } = await demoClient
         .from('infraestructura_sala')
         .select(`
           id_infraestructura,
@@ -627,7 +627,7 @@ const ServiciosComplementariosList = () => {
       const total = await getTotalSalas();
       setTotalSalas(total);
       
-      const { data: infra, error } = await supabase
+      const { data: infra, error } = await demoClient
         .from('infraestructura_sala')
         .select(`
           id_infraestructura,

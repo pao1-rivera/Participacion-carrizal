@@ -8,7 +8,7 @@ import {
   Flame, GraduationCap, Home, LogOut, FileCheck
 } from "lucide-react";
 import { cn } from "@/app/lib/utils";
-import { supabase } from "@/app/lib/supabaseClient";
+import { demoClient } from "@/app/lib/demoClient";
 import { useAuth } from "@/context/AuthContext";
 import { AlertModal } from "@/app/components/AlertModal";
 import jsPDF from 'jspdf';
@@ -298,7 +298,7 @@ export const CensoComuna = () => {
       setLoading(true);
       try {
         // 1. Obtener comuna del usuario
-        const { data: comunaData, error: comunaError } = await supabase
+        const { data: comunaData, error: comunaError } = await demoClient
           .from('datos_comuna')
           .select('id_comuna, nombre_comuna')
           .or(`id_usuario.eq.${user.id},id_usuario_auxiliar.eq.${user.id}`)
@@ -317,7 +317,7 @@ export const CensoComuna = () => {
         setNoComuna(false);
 
         // 2. Obtener consejos comunales de la comuna
-        const { data: sectores, error: sectoresError } = await supabase
+        const { data: sectores, error: sectoresError } = await demoClient
           .from('sectores')
           .select('id_sector')
           .eq('id_datos_comuna', idComuna)
@@ -326,7 +326,7 @@ export const CensoComuna = () => {
         let consejosList: ConsejoComunal[] = [];
         if (!sectoresError && sectores && sectores.length > 0) {
           const sectorIds = sectores.map(s => s.id_sector);
-          const { data: consejosData, error: consejosError } = await supabase
+          const { data: consejosData, error: consejosError } = await demoClient
             .from('datos_consejo_comunal')
             .select('id_consejo, nombre_consejo')
             .in('id_sector', sectorIds);
@@ -346,7 +346,7 @@ export const CensoComuna = () => {
         }
 
         const consejoIds = consejosList.map(c => c.id_consejo);
-        const { data: fichasData, error: fichasError } = await supabase
+        const { data: fichasData, error: fichasError } = await demoClient
           .from('censo_fichas')
           .select('*')
           .in('id_consejo', consejoIds)
@@ -361,7 +361,7 @@ export const CensoComuna = () => {
 
         // 4. Procesar cada ficha con sus familiares
         const fichasConFamiliares = await Promise.all((fichasData || []).map(async (ficha: any) => {
-          const { data: familiaresData } = await supabase
+          const { data: familiaresData } = await demoClient
             .from('censo_familiares')
             .select('*')
             .eq('id_ficha', ficha.id_ficha)
@@ -469,14 +469,14 @@ export const CensoComuna = () => {
     const bucketName = 'censo_archivos';
     let cleanPath = filePath;
     if (filePath.includes('http')) {
-      const searchString = `/storage/v1/object/public/${bucketName}/`;
+      const searchString = `/demo-files/${bucketName}/`;
       const pathStart = filePath.indexOf(searchString);
       if (pathStart !== -1) {
         cleanPath = filePath.substring(pathStart + searchString.length);
       }
     }
     cleanPath = cleanPath.startsWith('/') ? cleanPath.substring(1) : cleanPath;
-    const { data, error } = await supabase.storage
+    const { data, error } = await demoClient.storage
       .from(bucketName)
       .createSignedUrl(cleanPath, 3600);
     if (error) {

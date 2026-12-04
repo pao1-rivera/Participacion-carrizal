@@ -7,7 +7,7 @@ import {
   Calendar, Users, User, Phone, IdCard, AlertCircle, RefreshCw,
   ShieldCheck
 } from "lucide-react";
-import { supabase } from "@/app/lib/supabaseClient";
+import { demoClient } from "@/app/lib/demoClient";
 import { useAuth } from "@/context/AuthContext";
 import { cn } from "@/app/lib/utils";
 import { AlertModal } from "@/app/components/AlertModal";
@@ -27,7 +27,7 @@ const getSignedUrlFromPublicUrl = async (storedPath: string | null): Promise<str
     }
   }
 
-  const { data, error } = await supabase.storage
+  const { data, error } = await demoClient.storage
     .from(bucketName)
     .createSignedUrl(cleanPath, 3600); 
 
@@ -306,7 +306,7 @@ export const DatosLegalesView = () => {
   };
 
   const fetchComunas = async () => {
-    const { data, error } = await supabase
+    const { data, error } = await demoClient
       .from('datos_comuna')
       .select('id_comuna, nombre_comuna')
       .eq('activo', true);
@@ -363,7 +363,7 @@ export const DatosLegalesView = () => {
       return;
     }
     const fetchSectores = async () => {
-      const { data, error } = await supabase
+      const { data, error } = await demoClient
         .from('sectores')
         .select('id_sector, nombre_sector')
         .eq('id_datos_comuna', selectedComunaId)
@@ -390,7 +390,7 @@ export const DatosLegalesView = () => {
     }
     const fetchConsejo = async () => {
       setLoading(true);
-      const { data, error } = await supabase
+      const { data, error } = await demoClient
         .from('datos_consejo_comunal')
         .select('*')
         .or(`id_usuario.eq.${user.id},id_usuario_auxiliar.eq.${user.id}`)
@@ -400,7 +400,7 @@ export const DatosLegalesView = () => {
         setIsRegistered(true);
         if (data.id_sector) {
           setSelectedSectorId(data.id_sector);
-          const { data: sectorData } = await supabase
+          const { data: sectorData } = await demoClient
             .from('sectores')
             .select('id_datos_comuna')
             .eq('id_sector', data.id_sector)
@@ -424,7 +424,7 @@ export const DatosLegalesView = () => {
 
   // Cargar voceros
   const fetchVocerosFirmantes = async (consejoId: number) => {
-    const { data, error } = await supabase
+    const { data, error } = await demoClient
       .from('voceros')
       .select('*')
       .eq('id_consejo', consejoId)
@@ -457,12 +457,12 @@ export const DatosLegalesView = () => {
       filePath = `${consejoId}/${fileName}`;
     }
 
-    const { error } = await supabase.storage
+    const { error } = await demoClient.storage
       .from('documentos_consejos')
       .upload(filePath, file, { upsert: true });
 
     if (error) {
-      console.error("Error real en Supabase Storage:", error.message);
+      console.error("Error real en demoClient Storage:", error.message);
       return null;
     }
 
@@ -497,7 +497,7 @@ export const DatosLegalesView = () => {
         payload.motivo_rechazo = null;
       }
 
-      const { data: savedRecord, error: dbError } = await supabase
+      const { data: savedRecord, error: dbError } = await demoClient
         .from('datos_consejo_comunal')
         .upsert({
           ...(consejo?.id_consejo ? { id_consejo: consejo.id_consejo } : {}),
@@ -520,7 +520,7 @@ export const DatosLegalesView = () => {
         const fileUrls = Object.assign({}, ...results);
 
         if (Object.keys(fileUrls).length > 0) {
-          const { data: finalRecord, error: updateError } = await supabase
+          const { data: finalRecord, error: updateError } = await demoClient
             .from('datos_consejo_comunal')
             .update(fileUrls)
             .eq('id_consejo', currentId)
@@ -621,7 +621,7 @@ export const DatosLegalesView = () => {
       };
 
       if (editingVoceroId) {
-        const { data, error } = await supabase
+        const { data, error } = await demoClient
           .from('voceros')
           .update(payload)
           .eq('id_vocero', editingVoceroId)
@@ -641,7 +641,7 @@ export const DatosLegalesView = () => {
         }
 
         if (rifUrl || cedulaUrl) {
-          await supabase
+          await demoClient
             .from('voceros')
             .update({ rif_url: rifUrl, cedula_url: cedulaUrl })
             .eq('id_vocero', editingVoceroId);
@@ -675,7 +675,7 @@ export const DatosLegalesView = () => {
           cedula_url: null,
         };
 
-        const { data, error } = await supabase
+        const { data, error } = await demoClient
           .from('voceros')
           .insert([nuevoVocero])
           .select()
@@ -694,7 +694,7 @@ export const DatosLegalesView = () => {
         }
 
         if (rifUrl || cedulaUrl) {
-          const { data: updatedData, error: updateError } = await supabase
+          const { data: updatedData, error: updateError } = await demoClient
             .from('voceros')
             .update({ rif_url: rifUrl, cedula_url: cedulaUrl })
             .eq('id_vocero', data.id_vocero)
@@ -829,7 +829,7 @@ export const DatosLegalesView = () => {
           setSelectedSectorId(consejo.id_sector);
           // Cargar comuna asociada
           (async () => {
-            const { data: sectorData } = await supabase
+            const { data: sectorData } = await demoClient
               .from('sectores')
               .select('id_datos_comuna')
               .eq('id_sector', consejo.id_sector)

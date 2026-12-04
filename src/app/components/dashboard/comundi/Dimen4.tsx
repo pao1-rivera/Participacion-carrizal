@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '@/app/lib/utils';
-import { supabase } from '@/app/lib/supabaseClient';
+import { demoClient } from '@/app/lib/demoClient';
 
 interface BovedaDigitalProps {
   activeTab?: string;
@@ -256,7 +256,7 @@ const ModalACA = ({ entidad, formatDate, onClose }: any) => {
       for (const solucion of entidad.soluciones) {
         if (solucion.acta_url) {
           const bucket = solucion.tipo === 'comuna' ? 'documentos_comuna' : 'documentos_consejos';
-          const { data } = await supabase.storage.from(bucket).createSignedUrl(solucion.acta_url, 3600);
+          const { data } = await demoClient.storage.from(bucket).createSignedUrl(solucion.acta_url, 3600);
           if (data?.signedUrl) newMap.set(solucion.id, data.signedUrl);
         }
       }
@@ -354,7 +354,7 @@ const ACA = () => {
       setLoading(true);
       const allSoluciones: ACASolucion[] = [];
 
-      const { data: acaComuna, error: errorComuna } = await supabase
+      const { data: acaComuna, error: errorComuna } = await demoClient
         .from('aca_comuna')
         .select(`
           id_aca_comuna,
@@ -392,7 +392,7 @@ const ACA = () => {
         });
       }
 
-      const { data: acaConsejo, error: errorConsejo } = await supabase
+      const { data: acaConsejo, error: errorConsejo } = await demoClient
         .from('aca')
         .select(`
           id_aca,
@@ -551,7 +551,7 @@ const NudosCriticos = () => {
       setLoading(true);
       const allNudos: NudoCritico[] = [];
 
-      const { data: nudosComuna, error: errorComuna } = await supabase
+      const { data: nudosComuna, error: errorComuna } = await demoClient
         .from('nudos_criticos_comuna')
         .select('*')
         .order('created_at', { ascending: false });
@@ -577,7 +577,7 @@ const NudosCriticos = () => {
         });
       }
 
-      const { data: nudosConsejo, error: errorConsejo } = await supabase
+      const { data: nudosConsejo, error: errorConsejo } = await demoClient
         .from('nudos_criticos')
         .select('*')
         .order('created_at', { ascending: false });
@@ -666,7 +666,7 @@ const NudosCriticos = () => {
               if (!path) return null;
               try {
                 const bucket = nudo.tipo === 'comuna' ? 'documentos_comuna' : 'documentos_consejos';
-                const { data } = await supabase.storage.from(bucket).createSignedUrl(path, 3600);
+                const { data } = await demoClient.storage.from(bucket).createSignedUrl(path, 3600);
                 return data?.signedUrl || null;
               } catch (err) {
                 console.error('Error loading image:', err);
@@ -681,7 +681,7 @@ const NudosCriticos = () => {
       const loadActa = async () => {
         if (nudo.acta_url) {
           const bucket = nudo.tipo === 'comuna' ? 'documentos_comuna' : 'documentos_consejos';
-          const { data } = await supabase.storage.from(bucket).createSignedUrl(nudo.acta_url, 3600);
+          const { data } = await demoClient.storage.from(bucket).createSignedUrl(nudo.acta_url, 3600);
           if (data?.signedUrl) setSignedActa(data.signedUrl);
         }
       };
@@ -947,7 +947,7 @@ const Proyectos = () => {
       setLoading(true);
       const allProyectos: Proyecto[] = [];
 
-      const { data: proyectosComuna, error: errorComuna } = await supabase
+      const { data: proyectosComuna, error: errorComuna } = await demoClient
         .from('proyectos_comuna')
         .select('*')
         .order('created_at', { ascending: false });
@@ -989,7 +989,7 @@ const Proyectos = () => {
         });
       }
 
-      const { data: proyectosConsejo, error: errorConsejo } = await supabase
+      const { data: proyectosConsejo, error: errorConsejo } = await demoClient
         .from('proyectos')
         .select('*')
         .order('created_at', { ascending: false });
@@ -1084,13 +1084,13 @@ const Proyectos = () => {
         const bucket = proyecto.tipo === 'comuna' ? 'documentos_comuna' : 'documentos_consejos';
 
         if (proyecto.acta_url) {
-          const { data } = await supabase.storage.from(bucket).createSignedUrl(proyecto.acta_url, 3600);
+          const { data } = await demoClient.storage.from(bucket).createSignedUrl(proyecto.acta_url, 3600);
           if (data?.signedUrl) setSignedActaUrl(data.signedUrl);
         }
 
         const loadFoto = async (url?: string) => {
           if (!url) return null;
-          const { data } = await supabase.storage.from(bucket).createSignedUrl(url, 3600);
+          const { data } = await demoClient.storage.from(bucket).createSignedUrl(url, 3600);
           return data?.signedUrl || null;
         };
 
@@ -1569,7 +1569,7 @@ const MapaDeSuenos = () => {
       setLoading(true);
       const allSuenos: Sueno[] = [];
 
-      const { data: suenosComuna, error: errorComuna } = await supabase
+      const { data: suenosComuna, error: errorComuna } = await demoClient
         .from('mapa_suenos_comuna')
         .select(`
           id_sueno_comuna,
@@ -1612,7 +1612,7 @@ const MapaDeSuenos = () => {
         });
       }
 
-      const { data: suenosConsejo, error: errorConsejo } = await supabase
+      const { data: suenosConsejo, error: errorConsejo } = await demoClient
         .from('mapa_suenos')
         .select(`
           id_sueno,
@@ -1701,7 +1701,7 @@ const MapaDeSuenos = () => {
     const cacheKey = `${bucket}|${path}`;
     if (imageUrls.has(cacheKey)) return imageUrls.get(cacheKey)!;
     try {
-      const { data, error } = await supabase.storage
+      const { data, error } = await demoClient.storage
         .from(bucket)
         .createSignedUrl(path, 3600);
       if (error) {

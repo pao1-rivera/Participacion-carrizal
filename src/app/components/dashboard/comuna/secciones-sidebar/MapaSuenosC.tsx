@@ -6,7 +6,7 @@ import {
   Save, AlertCircle, Plus, Trash2, Target, Zap, X, PlusCircle, FileCheck,
   Camera, ImageIcon, LayoutGrid, ChevronRight, Loader2, Eye, Edit, Upload, CheckCircle2
 } from "lucide-react";
-import { supabase } from "@/app/lib/supabaseClient";
+import { demoClient } from "@/app/lib/demoClient";
 import { useAuth } from "@/context/AuthContext";
 import { cn } from "@/app/lib/utils";
 import { AlertModal } from "@/app/components/AlertModal";
@@ -58,7 +58,7 @@ const getSignedUrlFromPath = async (path: string | null, defaultBucket: string =
       if (publicIndex !== -1 && publicIndex + 1 < pathParts.length) {
         const bucket = pathParts[publicIndex + 1];
         const relative = pathParts.slice(publicIndex + 2).join('/');
-        const { data, error } = await supabase.storage.from(bucket).createSignedUrl(relative, 3600);
+        const { data, error } = await demoClient.storage.from(bucket).createSignedUrl(relative, 3600);
         if (error) return null;
         return data.signedUrl;
       } else {
@@ -71,7 +71,7 @@ const getSignedUrlFromPath = async (path: string | null, defaultBucket: string =
   } else {
     // Ruta relativa: usar bucket por defecto
     cleanPath = cleanPath.replace(/^\/+/, '');
-    const { data, error } = await supabase.storage.from(defaultBucket).createSignedUrl(cleanPath, 3600);
+    const { data, error } = await demoClient.storage.from(defaultBucket).createSignedUrl(cleanPath, 3600);
     if (error) {
       console.error(`Error generando URL firmada:`, error.message);
       return null;
@@ -189,7 +189,7 @@ export const MapaSuenosC = () => {
         setLoading(false);
         return;
       }
-      const { data, error } = await supabase
+      const { data, error } = await demoClient
         .from('datos_comuna')
         .select('id_comuna')
         .or(`id_usuario.eq.${user.id},id_usuario_auxiliar.eq.${user.id}`)
@@ -213,7 +213,7 @@ export const MapaSuenosC = () => {
     const fetchConsejosYSuenos = async () => {
       setLoading(true);
       try {
-        const { data: sectores, error: sectError } = await supabase
+        const { data: sectores, error: sectError } = await demoClient
           .from('sectores')
           .select('id_sector')
           .eq('id_datos_comuna', comunaId)
@@ -226,7 +226,7 @@ export const MapaSuenosC = () => {
           return;
         }
         const sectorIds = sectores.map(s => s.id_sector);
-        const { data: consejosData, error: conseError } = await supabase
+        const { data: consejosData, error: conseError } = await demoClient
           .from('datos_consejo_comunal')
           .select('id_consejo, nombre_consejo')
           .in('id_sector', sectorIds);
@@ -234,7 +234,7 @@ export const MapaSuenosC = () => {
         setConsejos(consejosData || []);
         if (consejosData && consejosData.length) {
           const consejoIds = consejosData.map(c => c.id_consejo);
-          const { data: suenosData, error: suenosError } = await supabase
+          const { data: suenosData, error: suenosError } = await demoClient
             .from('mapa_suenos')
             .select('*')
             .in('id_consejo', consejoIds)
@@ -259,7 +259,7 @@ export const MapaSuenosC = () => {
   useEffect(() => {
     if (!comunaId) return;
     const fetchSuenosComuna = async () => {
-      const { data, error } = await supabase
+      const { data, error } = await demoClient
         .from('mapa_suenos_comuna')
         .select('*')
         .eq('id_comuna', comunaId)
@@ -279,7 +279,7 @@ export const MapaSuenosC = () => {
 
     const fetchMapaComunal = async () => {
       try {
-        const { data, error } = await supabase
+        const { data, error } = await demoClient
           .from('datos_comuna')
           .select('mapa_imagen_url, mapa_descripcion')
           .eq('id_comuna', comunaId)
@@ -328,7 +328,7 @@ export const MapaSuenosC = () => {
     const fileName = `mapa_${Date.now()}.${fileExt}`;
     const filePath = `${comunaId}/${fileName}`;
 
-    const { error } = await supabase.storage
+    const { error } = await demoClient.storage
       .from('documentos_comuna')
       .upload(filePath, file, { upsert: true });
 
@@ -359,7 +359,7 @@ export const MapaSuenosC = () => {
 
       if (tempComunaImagenFile) {
         if (currentMapaImagenPath) {
-          const { error: deleteError } = await supabase.storage
+          const { error: deleteError } = await demoClient.storage
             .from('documentos_comuna')
             .remove([currentMapaImagenPath]);
           if (deleteError) {
@@ -374,7 +374,7 @@ export const MapaSuenosC = () => {
         nuevaRutaRelativa = relativePath;
       }
 
-      const { error } = await supabase
+      const { error } = await demoClient
         .from('datos_comuna')
         .update({
           mapa_imagen_url: nuevaRutaRelativa,
@@ -471,7 +471,7 @@ export const MapaSuenosC = () => {
 
       let newSueno: SuenoComuna;
       if (editMode && editingId) {
-        const { data, error } = await supabase
+        const { data, error } = await demoClient
           .from('mapa_suenos_comuna')
           .update(suenoData)
           .eq('id_sueno_comuna', editingId)
@@ -482,7 +482,7 @@ export const MapaSuenosC = () => {
         setSuenosComuna(prev => prev.map(s => s.id_sueno_comuna === editingId ? newSueno : s));
         showAlert('Éxito', 'Sueño actualizado correctamente', 'success');
       } else {
-        const { data, error } = await supabase
+        const { data, error } = await demoClient
           .from('mapa_suenos_comuna')
           .insert([suenoData])
           .select()
@@ -524,7 +524,7 @@ export const MapaSuenosC = () => {
       'Confirmar eliminación',
       '¿Eliminar este sueño? No se podrá recuperar.',
       async () => {
-        const { error } = await supabase
+        const { error } = await demoClient
           .from('mapa_suenos_comuna')
           .delete()
           .eq('id_sueno_comuna', id_sueno_comuna);

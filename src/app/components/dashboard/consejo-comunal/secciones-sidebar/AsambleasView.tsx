@@ -7,7 +7,7 @@ import {
   Image as ImageIcon, FileText, Calendar, MapPin, Eye,
   ChevronLeft, ChevronRight, Loader2, Trash2, AlertCircle
 } from "lucide-react";
-import { supabase } from "@/app/lib/supabaseClient";
+import { demoClient } from "@/app/lib/demoClient";
 import { useAuth } from "@/context/AuthContext";
 import { cn } from "@/app/lib/utils";
 import { AlertModal } from "@/app/components/AlertModal";
@@ -121,7 +121,7 @@ export const AsambleasView = () => {
   useEffect(() => {
     const fetchConsejoId = async () => {
       if (!user?.id) return;
-      const { data, error } = await supabase
+      const { data, error } = await demoClient
         .from('datos_consejo_comunal')
         .select('id_consejo')
         .or(`id_usuario.eq.${user.id},id_usuario_auxiliar.eq.${user.id}`)
@@ -145,7 +145,7 @@ export const AsambleasView = () => {
     if (!consejoId) return;
     const fetchAsambleas = async () => {
       setLoading(true);
-      const { data } = await supabase
+      const { data } = await demoClient
         .from('asambleas')
         .select('*')
         .eq('id_consejo', consejoId)
@@ -172,7 +172,7 @@ export const AsambleasView = () => {
     const fileName = `${tipo}_${Date.now()}.${fileExt}`;
     const filePath = `${consejoId}/asambleas/${asambleaId}/${fileName}`;
 
-    const { error } = await supabase.storage
+    const { error } = await demoClient.storage
       .from('documentos_consejos')
       .upload(filePath, file, { upsert: true });
 
@@ -203,7 +203,7 @@ export const AsambleasView = () => {
       acta_url: null,
     };
 
-    const { data, error } = await supabase
+    const { data, error } = await demoClient
       .from('asambleas')
       .insert([nuevaAsamblea])
       .select()
@@ -222,7 +222,7 @@ export const AsambleasView = () => {
     ]);
 
     if (fotoUrl || actaUrl) {
-      await supabase
+      await demoClient
         .from('asambleas')
         .update({ foto_url: fotoUrl, acta_url: actaUrl })
         .eq('id_asamblea', asambleaId);
@@ -250,7 +250,7 @@ export const AsambleasView = () => {
           const limpiarPath = (path: string | null) => {
             if (!path) return null;
             if (path.includes('http')) {
-              const searchString = `/storage/v1/object/public/${bucketName}/`;
+              const searchString = `/demo-files/${bucketName}/`;
               const start = path.indexOf(searchString);
               return start !== -1 ? path.substring(start + searchString.length) : null;
             }
@@ -264,13 +264,13 @@ export const AsambleasView = () => {
           if (pathFoto) archivosAEliminar.push(pathFoto);
 
           if (archivosAEliminar.length > 0) {
-            const { error: storageError } = await supabase.storage
+            const { error: storageError } = await demoClient.storage
               .from(bucketName)
               .remove(archivosAEliminar);
             if (storageError) console.error('Error borrando archivos:', storageError.message);
           }
 
-          const { error: dbError } = await supabase
+          const { error: dbError } = await demoClient
             .from('asambleas')
             .delete()
             .eq('id_asamblea', asamblea.id_asamblea);
@@ -668,14 +668,14 @@ const getSignedUrlFromPublicUrl = async (storedPath: string | null, bucketName: 
   if (!storedPath) return null;
   let cleanPath = storedPath;
   if (storedPath.includes('http')) {
-    const searchString = `/storage/v1/object/public/${bucketName}/`;
+    const searchString = `/demo-files/${bucketName}/`;
     const pathStart = storedPath.indexOf(searchString);
     if (pathStart !== -1) {
       cleanPath = storedPath.substring(pathStart + searchString.length);
     }
   }
   cleanPath = cleanPath.startsWith('/') ? cleanPath.substring(1) : cleanPath;
-  const { data, error } = await supabase.storage
+  const { data, error } = await demoClient.storage
     .from(bucketName)
     .createSignedUrl(cleanPath, 3600);
   if (error) {

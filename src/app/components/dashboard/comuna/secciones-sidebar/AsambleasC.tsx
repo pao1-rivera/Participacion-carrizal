@@ -8,7 +8,7 @@ import {
   ChevronLeft, ChevronRight, Users, Building2, Loader2, Trash2
 } from "lucide-react";
 import { cn } from "@/app/lib/utils";
-import { supabase } from "@/app/lib/supabaseClient";
+import { demoClient } from "@/app/lib/demoClient";
 import { useAuth } from "@/context/AuthContext";
 import { AlertModal } from "@/app/components/AlertModal";
 
@@ -122,7 +122,7 @@ export const AsambleasC = () => {
   useEffect(() => {
     const fetchComuna = async () => {
       if (!user?.id) return;
-      const { data, error } = await supabase
+      const { data, error } = await demoClient
         .from('datos_comuna')
         .select('id_comuna')
         .or(`id_usuario.eq.${user.id},id_usuario_auxiliar.eq.${user.id}`)
@@ -141,7 +141,7 @@ export const AsambleasC = () => {
   useEffect(() => {
     if (!comunaId) return;
     const fetchConsejos = async () => {
-      const { data: sectores, error: sectoresError } = await supabase
+      const { data: sectores, error: sectoresError } = await demoClient
         .from('sectores')
         .select('id_sector')
         .eq('id_datos_comuna', comunaId)
@@ -151,7 +151,7 @@ export const AsambleasC = () => {
         return;
       }
       const sectorIds = sectores.map(s => s.id_sector);
-      const { data: consejosData, error: consejosError } = await supabase
+      const { data: consejosData, error: consejosError } = await demoClient
         .from('datos_consejo_comunal')
         .select('id_consejo, nombre_consejo')
         .in('id_sector', sectorIds);
@@ -171,7 +171,7 @@ export const AsambleasC = () => {
     setLoading(true);
     try {
       // Asambleas de la comuna
-      const { data: asambleasComuna, error: errorComuna } = await supabase
+      const { data: asambleasComuna, error: errorComuna } = await demoClient
         .from('asambleas_comuna')
         .select('*')
         .eq('id_comuna', comunaId);
@@ -199,7 +199,7 @@ export const AsambleasC = () => {
       }
 
       const consejoIds = consejos.map(c => c.id_consejo);
-      const { data: asambleasConsejo, error: errorConsejo } = await supabase
+      const { data: asambleasConsejo, error: errorConsejo } = await demoClient
         .from('asambleas')
         .select('*, datos_consejo_comunal!inner(nombre_consejo)')
         .in('id_consejo', consejoIds);
@@ -279,7 +279,7 @@ export const AsambleasC = () => {
     const fileName = `${tipoArchivo}_${Date.now()}.${fileExt}`;
     const relativePath = `${entidadId}/asambleas/${asambleaId}/${fileName}`;
 
-    const { error } = await supabase.storage
+    const { error } = await demoClient.storage
       .from(bucket)
       .upload(relativePath, file, { upsert: true });
 
@@ -304,7 +304,7 @@ export const AsambleasC = () => {
     }
     setSaving(true);
 
-    const { data, error } = await supabase
+    const { data, error } = await demoClient
       .from('asambleas_comuna')
       .insert({
         id_comuna: comunaId,
@@ -336,7 +336,7 @@ export const AsambleasC = () => {
     }
 
     if (fotoPath || actaPath) {
-      await supabase
+      await demoClient
         .from('asambleas_comuna')
         .update({ foto_url: fotoPath, acta_url: actaPath })
         .eq('id_asamblea', savedId);
@@ -380,7 +380,7 @@ export const AsambleasC = () => {
             await deleteFileFromStorage(asamblea.acta_url, BUCKET_COMUNA);
           }
           // Eliminar registro de la base de datos
-          const { error } = await supabase
+          const { error } = await demoClient
             .from('asambleas_comuna')
             .delete()
             .eq('id_asamblea', asamblea.id);
@@ -396,7 +396,7 @@ export const AsambleasC = () => {
   };
 
   const deleteFileFromStorage = async (relativePath: string, bucketName: string): Promise<void> => {
-    const { error } = await supabase.storage.from(bucketName).remove([relativePath]);
+    const { error } = await demoClient.storage.from(bucketName).remove([relativePath]);
     if (error) console.error('Error eliminando archivo:', error);
   };
 
@@ -769,7 +769,7 @@ export const AsambleasC = () => {
 // Función auxiliar para obtener URL firmada
 const getSignedUrlFromRelativePath = async (relativePath: string, bucketName: string): Promise<string | null> => {
   if (!relativePath) return null;
-  const { data, error } = await supabase.storage
+  const { data, error } = await demoClient.storage
     .from(bucketName)
     .createSignedUrl(relativePath, 3600);
   if (error) {

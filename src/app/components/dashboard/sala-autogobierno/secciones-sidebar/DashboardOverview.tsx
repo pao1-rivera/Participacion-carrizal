@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { motion } from "framer-motion";
 import { cn } from "@/app/lib/utils";
-import { supabase } from "@/app/lib/supabaseClient";
+import { demoClient } from "@/app/lib/demoClient";
 import { useAuth } from "@/context/AuthContext";
 import "leaflet/dist/leaflet.css";
 
@@ -178,7 +178,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({ user, onNa
       setNoSala(false);
       try {
         // 0. Verificar si el usuario tiene sala registrada
-        const { data: salaData, error: salaError } = await supabase
+        const { data: salaData, error: salaError } = await demoClient
           .from('datos_sala_autogobierno')
           .select('id_comuna')
           .eq('id_usuario', authUser.id)
@@ -202,7 +202,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({ user, onNa
         setComunaId(idComuna);
 
         // 1. Obtener nombre de la comuna
-        const { data: comunaInfo, error: comunaInfoError } = await supabase
+        const { data: comunaInfo, error: comunaInfoError } = await demoClient
           .from('datos_comuna')
           .select('nombre_comuna')
           .eq('id_comuna', idComuna)
@@ -215,7 +215,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({ user, onNa
         }
 
         // 2. Obtener sectores
-        const { data: sectores, error: sectoresError } = await supabase
+        const { data: sectores, error: sectoresError } = await demoClient
           .from('sectores')
           .select('id_sector')
           .eq('id_datos_comuna', idComuna)
@@ -233,7 +233,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({ user, onNa
         const sectorIds = sectores.map(s => s.id_sector);
 
         // 3. Obtener consejos
-        const { data: consejosData, error: consejosError } = await supabase
+        const { data: consejosData, error: consejosError } = await demoClient
           .from('datos_consejo_comunal')
           .select('id_consejo, nombre_consejo')
           .in('id_sector', sectorIds);
@@ -251,7 +251,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({ user, onNa
         setTotalConsejos(consejoIds.length);
 
         // 4. Obtener fichas de censo
-        const { data: fichasData, error: fichasError } = await supabase
+        const { data: fichasData, error: fichasError } = await demoClient
           .from('censo_fichas')
           .select('id_ficha, id_consejo')
           .in('id_consejo', consejoIds);
@@ -265,7 +265,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({ user, onNa
         let totalFamiliares = 0;
         if (fichas.length > 0) {
           const fichaIds = fichas.map(f => f.id_ficha);
-          const { data: familiaresData, error: familiaresError } = await supabase
+          const { data: familiaresData, error: familiaresError } = await demoClient
             .from('censo_familiares')
             .select('id_ficha')
             .in('id_ficha', fichaIds);
@@ -280,7 +280,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({ user, onNa
         // 6. Obtener voceros
         let vocerosData = null;
         try {
-          const result = await supabase
+          const result = await demoClient
             .from('voceros')
             .select('id_consejo')
             .in('id_consejo', consejoIds);
@@ -314,7 +314,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({ user, onNa
         // 7. Nudos críticos
         let nudosData = [];
         try {
-          const result = await supabase
+          const result = await demoClient
             .from('nudos_criticos')
             .select('id_nudo')
             .in('id_consejo', consejoIds);
@@ -330,7 +330,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({ user, onNa
         // 8. Proyectos
         let proyectosData = [];
         try {
-          const result = await supabase
+          const result = await demoClient
             .from('proyectos')
             .select('id_proyecto')
             .in('id_consejo', consejoIds);
@@ -345,7 +345,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({ user, onNa
 
         // Otras métricas
         try {
-          const { data: adultosData } = await supabase
+          const { data: adultosData } = await demoClient
             .from('adultos_mayores')
             .select('id_adulto')
             .eq('id_comuna', idComuna);
@@ -355,7 +355,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({ user, onNa
         }
 
         try {
-          const { data: digitalData } = await supabase
+          const { data: digitalData } = await demoClient
             .from('analfabetismo_digital')
             .select('id_registro')
             .eq('id_comuna', idComuna);
@@ -365,7 +365,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({ user, onNa
         }
 
         try {
-          const { data: postulacionesData } = await supabase
+          const { data: postulacionesData } = await demoClient
             .from('postulaciones_sala')
             .select('id_postulacion')
             .eq('id_comuna', idComuna);
@@ -400,7 +400,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({ user, onNa
       setLoadingMap(true);
       try {
         // Obtener ubicación de la comuna
-        const { data: ubicComuna } = await supabase
+        const { data: ubicComuna } = await demoClient
           .from('ubicacion_comuna')
           .select('latitud, longitud')
           .eq('id_comuna', idComuna)
@@ -421,7 +421,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({ user, onNa
         }
 
         // Obtener ubicación de la sala
-        const { data: ubicSala } = await supabase
+        const { data: ubicSala } = await demoClient
           .from('ubicacion_sala')
           .select('latitud, longitud')
           .eq('id_comuna', idComuna)
@@ -436,7 +436,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({ user, onNa
 
         // Obtener ubicaciones de los consejos
         if (consejoIds.length > 0) {
-          const { data: ubicConsejos } = await supabase
+          const { data: ubicConsejos } = await demoClient
             .from('ubicacion_consejo')
             .select('id_consejo, latitud, longitud')
             .in('id_consejo', consejoIds);

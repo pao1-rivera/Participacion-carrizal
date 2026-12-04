@@ -6,7 +6,7 @@ import {
   Shield, FileCheck, Activity, Upload, PlusCircle, FileText, Building2,
   X, CheckCircle2, Plus, Loader2, Eye, Calendar, Users, User, Phone, IdCard, RefreshCw, MapPin
 } from "lucide-react";
-import { supabase } from "@/app/lib/supabaseClient";
+import { demoClient } from "@/app/lib/demoClient";
 import { useAuth } from "@/context/AuthContext";
 import { cn } from "@/app/lib/utils";
 import { AlertModal } from "@/app/components/AlertModal";
@@ -21,12 +21,12 @@ const getSignedUrlFromPublicUrl = async (storedPath: string | null): Promise<str
   let cleanPath = storedPath;
   if (storedPath.includes('http')) {
     if (storedPath.includes('/documentos_consejos/')) bucketName = 'documentos_consejos';
-    const searchString = `/storage/v1/object/public/${bucketName}/`;
+    const searchString = `/demo-files/${bucketName}/`;
     const pathStart = storedPath.indexOf(searchString);
     if (pathStart !== -1) cleanPath = storedPath.substring(pathStart + searchString.length);
   }
   cleanPath = cleanPath.startsWith('/') ? cleanPath.substring(1) : cleanPath;
-  const { data, error } = await supabase.storage.from(bucketName).createSignedUrl(cleanPath, 3600);
+  const { data, error } = await demoClient.storage.from(bucketName).createSignedUrl(cleanPath, 3600);
   if (error) { console.error(`Error signed URL: ${error.message}`); return null; }
   return data.signedUrl;
 };
@@ -397,7 +397,7 @@ export const OrganizacionSection = () => {
   useEffect(() => {
     const fetchComuna = async () => {
       if (!user?.id) return;
-      const { data, error } = await supabase
+      const { data, error } = await demoClient
         .from('datos_comuna')
         .select('*')
         .or(`id_usuario.eq.${user.id},id_usuario_auxiliar.eq.${user.id}`)
@@ -420,7 +420,7 @@ export const OrganizacionSection = () => {
         setExistingRifUrl(data.rif_url);
         setExistingCartaUrl(data.carta_fundacional_url);
         // Cargar sectores
-        const { data: sectoresData } = await supabase
+        const { data: sectoresData } = await demoClient
           .from('sectores')
           .select('nombre_sector')
           .eq('id_datos_comuna', data.id_comuna)
@@ -437,7 +437,7 @@ export const OrganizacionSection = () => {
   }, [user]);
 
   const fetchVocerosFirmantes = async (comunaId: number) => {
-    const { data, error } = await supabase
+    const { data, error } = await demoClient
       .from('voceros_comuna')
       .select('*')
       .eq('id_comuna', comunaId)
@@ -455,7 +455,7 @@ export const OrganizacionSection = () => {
     const prefijoCorto = tipo === 'certificado' ? 'cert' : tipo;
     const fileName = `${prefijoCorto}_${Date.now()}.${fileExt}`;
     const filePath = `${idComuna}/${fileName}`;
-    const { error } = await supabase.storage.from('documentos_comuna').upload(filePath, file, { upsert: true });
+    const { error } = await demoClient.storage.from('documentos_comuna').upload(filePath, file, { upsert: true });
     if (error) { console.error(`Error subiendo archivo (${tipo}):`, error.message); return null; }
     return filePath;
   };
@@ -465,7 +465,7 @@ export const OrganizacionSection = () => {
     const fileExt = file.name.split('.').pop();
     const fileName = `${tipo}_${Date.now()}.${fileExt}`;
     const filePath = `${comunaId}/voceros/${voceroId}/${fileName}`;
-    const { error } = await supabase.storage.from('documentos_comuna').upload(filePath, file, { upsert: true });
+    const { error } = await demoClient.storage.from('documentos_comuna').upload(filePath, file, { upsert: true });
     if (error) { console.error(`Error subiendo archivo vocero:`, error.message); return null; }
     return filePath;
   };
@@ -478,7 +478,7 @@ export const OrganizacionSection = () => {
     if (!user?.id) return;
     setSaving(true);
     
-    const { data: existing, error: checkError } = await supabase
+    const { data: existing, error: checkError } = await demoClient
       .from('datos_comuna')
       .select('id_comuna')
       .eq('id_usuario', user.id)
@@ -509,10 +509,10 @@ export const OrganizacionSection = () => {
     let dbError;
     
     if (comunaIdGuardado) {
-      const { error } = await supabase.from('datos_comuna').update(dataToSave).eq('id_comuna', comunaIdGuardado);
+      const { error } = await demoClient.from('datos_comuna').update(dataToSave).eq('id_comuna', comunaIdGuardado);
       dbError = error;
     } else {
-      const { data, error } = await supabase.from('datos_comuna').insert([dataToSave]).select('id_comuna').single();
+      const { data, error } = await demoClient.from('datos_comuna').insert([dataToSave]).select('id_comuna').single();
       if (!error && data) {
         comunaIdGuardado = data.id_comuna;
         setComunaId(data.id_comuna);
@@ -537,15 +537,15 @@ export const OrganizacionSection = () => {
       if (rifFile) { const path = await uploadFileComuna(rifFile, 'rif', comunaIdGuardado); if (path) { rifUrl = path; setExistingRifUrl(path); huboCambios = true; } }
       if (cartaFile) { const path = await uploadFileComuna(cartaFile, 'carta', comunaIdGuardado); if (path) { cartaUrl = path; setExistingCartaUrl(path); huboCambios = true; } }
       if (huboCambios) {
-        await supabase.from('datos_comuna').update({ certificado_cuenta_url: certificadoUrl, rif_url: rifUrl, carta_fundacional_url: cartaUrl }).eq('id_comuna', comunaIdGuardado);
+        await demoClient.from('datos_comuna').update({ certificado_cuenta_url: certificadoUrl, rif_url: rifUrl, carta_fundacional_url: cartaUrl }).eq('id_comuna', comunaIdGuardado);
       }
       // Sincronizar sectores
-      const { data: existingSectores } = await supabase.from('sectores').select('nombre_sector').eq('id_datos_comuna', comunaIdGuardado).eq('activo', true);
+      const { data: existingSectores } = await demoClient.from('sectores').select('nombre_sector').eq('id_datos_comuna', comunaIdGuardado).eq('activo', true);
       const existingNames = existingSectores?.map(s => s.nombre_sector) || [];
       const toDelete = existingNames.filter(n => !sectores.includes(n));
-      for (const nombre of toDelete) { await supabase.from('sectores').update({ activo: false }).eq('id_datos_comuna', comunaIdGuardado).eq('nombre_sector', nombre); }
+      for (const nombre of toDelete) { await demoClient.from('sectores').update({ activo: false }).eq('id_datos_comuna', comunaIdGuardado).eq('nombre_sector', nombre); }
       const toAdd = sectores.filter(n => !existingNames.includes(n));
-      for (const nombre of toAdd) { await supabase.from('sectores').insert({ nombre_sector: nombre, id_datos_comuna: comunaIdGuardado, activo: true }); }
+      for (const nombre of toAdd) { await demoClient.from('sectores').insert({ nombre_sector: nombre, id_datos_comuna: comunaIdGuardado, activo: true }); }
     }
     
     setIsRegistered(true);
@@ -703,7 +703,7 @@ export const OrganizacionSection = () => {
 
         if (editingVoceroId) {
           // Actualización de vocero existente
-          const { data, error } = await supabase
+          const { data, error } = await demoClient
             .from('voceros_comuna')
             .update({
               nombre_completo: nombreCompleto,
@@ -730,7 +730,7 @@ export const OrganizacionSection = () => {
             cedulaUrl = await uploadFileVocero(voceroCedulaFile, 'vocero_cedula', comunaId!, editingVoceroId);
           }
           if (rifUrl || cedulaUrl) {
-            await supabase.from('voceros_comuna').update({ rif_url: rifUrl, cedula_url: cedulaUrl }).eq('id_voceroc', editingVoceroId);
+            await demoClient.from('voceros_comuna').update({ rif_url: rifUrl, cedula_url: cedulaUrl }).eq('id_voceroc', editingVoceroId);
           }
           setVocerosFirmantes(prev => prev.map(v => v.id_voceroc === editingVoceroId ? { ...data, rif_url: rifUrl, cedula_url: cedulaUrl } : v));
           setExistingRifUrl(rifUrl);
@@ -752,7 +752,7 @@ export const OrganizacionSection = () => {
             rif_url: null,
             cedula_url: null,
           };
-          const { data, error } = await supabase.from('voceros_comuna').insert([nuevoVocero]).select().single();
+          const { data, error } = await demoClient.from('voceros_comuna').insert([nuevoVocero]).select().single();
           if (error) throw error;
 
           let rifUrl = null, cedulaUrl = null;
@@ -763,7 +763,7 @@ export const OrganizacionSection = () => {
             cedulaUrl = await uploadFileVocero(voceroCedulaFile, 'vocero_cedula', comunaId!, data.id_voceroc);
           }
           if (rifUrl || cedulaUrl) {
-            const { data: updated, error: upError } = await supabase
+            const { data: updated, error: upError } = await demoClient
               .from('voceros_comuna')
               .update({ rif_url: rifUrl, cedula_url: cedulaUrl })
               .eq('id_voceroc', data.id_voceroc)

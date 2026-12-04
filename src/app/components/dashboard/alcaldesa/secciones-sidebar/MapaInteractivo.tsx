@@ -39,7 +39,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '@/app/lib/utils';
-import { supabase } from '@/app/lib/supabaseClient';
+import { demoClient } from '@/app/lib/demoClient';
 
 // ==================== TIPOS ====================
 interface PersonalTerritorial {
@@ -78,7 +78,7 @@ interface SinUbicacion {
 const getSignedUrl = async (bucket: string, filePath: string): Promise<string | null> => {
   if (!filePath) return null;
 
-  // Si es una URL pública de Supabase, extraer la ruta relativa
+  // Si es una URL pública de demoClient, extraer la ruta relativa
   if (filePath.startsWith('http')) {
     const match = filePath.match(/\/storage\/v1\/object\/public\/([^/]+)\/(.+)$/);
     if (match) {
@@ -88,7 +88,7 @@ const getSignedUrl = async (bucket: string, filePath: string): Promise<string | 
       const bucketToUse = bucketFromUrl === 'documentos_comuna' ? 'documentos_comuna' :
                          bucketFromUrl === 'documentos_consejos' ? 'documentos_consejos' : bucket;
       try {
-        const { data, error } = await supabase.storage
+        const { data, error } = await demoClient.storage
           .from(bucketToUse)
           .createSignedUrl(relativePath, 3600);
         if (error) {
@@ -101,13 +101,13 @@ const getSignedUrl = async (bucket: string, filePath: string): Promise<string | 
         return null;
       }
     }
-    // Si no es de Supabase, devolver la URL tal cual
+    // Si no es de demoClient, devolver la URL tal cual
     return filePath;
   }
 
   // Si es ruta relativa, firmar con el bucket correspondiente
   try {
-    const { data, error } = await supabase.storage
+    const { data, error } = await demoClient.storage
       .from(bucket)
       .createSignedUrl(filePath, 3600);
     if (error) {
@@ -239,7 +239,7 @@ export const MapaInteractivo = () => {
     try {
       let detalle = null;
       if (persona.organizacionTipo === 'consejo_comunal') {
-        const { data } = await supabase
+        const { data } = await demoClient
           .from('datos_consejo_comunal')
           .select('*')
           .eq('id_consejo', persona.entidadId)
@@ -249,7 +249,7 @@ export const MapaInteractivo = () => {
         let responsablePrincipal = null;
         let responsableAuxiliar = null;
         if (data?.id_usuario) {
-          const { data: perfil } = await supabase
+          const { data: perfil } = await demoClient
             .from('perfil_usuario')
             .select('nombre, apellido, cedula, telefono, email')
             .eq('id_usuario', data.id_usuario)
@@ -257,7 +257,7 @@ export const MapaInteractivo = () => {
           responsablePrincipal = perfil;
         }
         if (data?.id_usuario_auxiliar) {
-          const { data: perfil } = await supabase
+          const { data: perfil } = await demoClient
             .from('perfil_usuario')
             .select('nombre, apellido, cedula, telefono, email')
             .eq('id_usuario', data.id_usuario_auxiliar)
@@ -268,7 +268,7 @@ export const MapaInteractivo = () => {
         // Sector
         let sectorNombre = null;
         if (data?.id_sector) {
-          const { data: sector } = await supabase
+          const { data: sector } = await demoClient
             .from('sectores')
             .select('nombre_sector')
             .eq('id_sector', data.id_sector)
@@ -301,7 +301,7 @@ export const MapaInteractivo = () => {
           signedUrls,
         };
       } else if (persona.organizacionTipo === 'comuna') {
-        const { data } = await supabase
+        const { data } = await demoClient
           .from('datos_comuna')
           .select('*')
           .eq('id_comuna', persona.entidadId)
@@ -310,7 +310,7 @@ export const MapaInteractivo = () => {
         let responsablePrincipal = null;
         let responsableAuxiliar = null;
         if (data?.id_usuario) {
-          const { data: perfil } = await supabase
+          const { data: perfil } = await demoClient
             .from('perfil_usuario')
             .select('nombre, apellido, cedula, telefono, email')
             .eq('id_usuario', data.id_usuario)
@@ -318,7 +318,7 @@ export const MapaInteractivo = () => {
           responsablePrincipal = perfil;
         }
         if (data?.id_usuario_auxiliar) {
-          const { data: perfil } = await supabase
+          const { data: perfil } = await demoClient
             .from('perfil_usuario')
             .select('nombre, apellido, cedula, telefono, email')
             .eq('id_usuario', data.id_usuario_auxiliar)
@@ -328,7 +328,7 @@ export const MapaInteractivo = () => {
 
         let sectorNombre = null;
         if (data?.id_sector) {
-          const { data: sector } = await supabase
+          const { data: sector } = await demoClient
             .from('sectores')
             .select('nombre_sector')
             .eq('id_sector', data.id_sector)
@@ -361,7 +361,7 @@ export const MapaInteractivo = () => {
           signedUrls,
         };
       } else if (persona.organizacionTipo === 'sala_autogobierno') {
-        const { data } = await supabase
+        const { data } = await demoClient
           .from('datos_sala_autogobierno')
           .select('*')
           .eq('id_sala', persona.entidadId)
@@ -370,7 +370,7 @@ export const MapaInteractivo = () => {
         let responsablePrincipal = null;
         let responsableAuxiliar = null;
         if (data?.id_usuario) {
-          const { data: perfil } = await supabase
+          const { data: perfil } = await demoClient
             .from('perfil_usuario')
             .select('nombre, apellido, cedula, telefono, email')
             .eq('id_usuario', data.id_usuario)
@@ -378,7 +378,7 @@ export const MapaInteractivo = () => {
           responsablePrincipal = perfil;
         }
         if (data?.id_usuario_auxiliar) {
-          const { data: perfil } = await supabase
+          const { data: perfil } = await demoClient
             .from('perfil_usuario')
             .select('nombre, apellido, cedula, telefono, email')
             .eq('id_usuario', data.id_usuario_auxiliar)
@@ -389,7 +389,7 @@ export const MapaInteractivo = () => {
         let comunaNombre = null;
         let sectorNombre = null;
         if (data?.id_comuna) {
-          const { data: comuna } = await supabase
+          const { data: comuna } = await demoClient
             .from('datos_comuna')
             .select('nombre_comuna')
             .eq('id_comuna', data.id_comuna)
@@ -397,7 +397,7 @@ export const MapaInteractivo = () => {
           comunaNombre = comuna?.nombre_comuna || null;
         }
         if (data?.id_sector) {
-          const { data: sector } = await supabase
+          const { data: sector } = await demoClient
             .from('sectores')
             .select('nombre_sector')
             .eq('id_sector', data.id_sector)
@@ -431,7 +431,7 @@ export const MapaInteractivo = () => {
       const voceros: PersonalTerritorial[] = [];
 
       // 1. Cargar todas las comunas (instancias)
-      const { data: comunas } = await supabase
+      const { data: comunas } = await demoClient
         .from('datos_comuna')
         .select('id_comuna, nombre_comuna, codigo_situr');
       
@@ -453,7 +453,7 @@ export const MapaInteractivo = () => {
       }
 
       // 2. Cargar todos los consejos comunales (instancias)
-      const { data: consejos } = await supabase
+      const { data: consejos } = await demoClient
         .from('datos_consejo_comunal')
         .select('id_consejo, nombre_consejo, codigo_situr');
       
@@ -475,7 +475,7 @@ export const MapaInteractivo = () => {
       }
 
       // 3. Cargar todas las salas de autogobierno (instancias)
-      const { data: salas } = await supabase
+      const { data: salas } = await demoClient
         .from('datos_sala_autogobierno')
         .select('id_sala, nombre_sala');
       
@@ -503,7 +503,7 @@ export const MapaInteractivo = () => {
 
       // ========== CARGAR VOCEROS ==========
       // 4. Responsables de consejos
-      const { data: consejosConUsuarios } = await supabase
+      const { data: consejosConUsuarios } = await demoClient
         .from('datos_consejo_comunal')
         .select('id_consejo, nombre_consejo, id_usuario, id_usuario_auxiliar')
         .or('id_usuario.not.is.null,id_usuario_auxiliar.not.is.null');
@@ -515,7 +515,7 @@ export const MapaInteractivo = () => {
       });
       const perfilesMap = new Map();
       if (userIds.size) {
-        const { data: perfiles } = await supabase
+        const { data: perfiles } = await demoClient
           .from('perfil_usuario')
           .select('id_usuario, nombre, apellido, cedula, telefono, email')
           .in('id_usuario', Array.from(userIds));
@@ -562,7 +562,7 @@ export const MapaInteractivo = () => {
       });
 
       // 5. Responsables de comunas
-      const { data: comunasConUsuarios } = await supabase
+      const { data: comunasConUsuarios } = await demoClient
         .from('datos_comuna')
         .select('id_comuna, nombre_comuna, id_usuario, id_usuario_auxiliar')
         .or('id_usuario.not.is.null,id_usuario_auxiliar.not.is.null');
@@ -574,7 +574,7 @@ export const MapaInteractivo = () => {
       });
       const perfilesComunaMap = new Map();
       if (userIdsComuna.size) {
-        const { data: perfiles } = await supabase
+        const { data: perfiles } = await demoClient
           .from('perfil_usuario')
           .select('id_usuario, nombre, apellido, cedula, telefono, email')
           .in('id_usuario', Array.from(userIdsComuna));
@@ -621,7 +621,7 @@ export const MapaInteractivo = () => {
       });
 
       // 6. Voceros de consejos (tabla voceros)
-      const { data: vocerosConsejo } = await supabase
+      const { data: vocerosConsejo } = await demoClient
         .from('voceros')
         .select('id_vocero, nombre_completo, cedula, unidad, comite, telefono, id_consejo');
       
@@ -651,7 +651,7 @@ export const MapaInteractivo = () => {
       }
 
       // 7. Voceros de comunas (tabla voceros_comuna)
-      const { data: vocerosComuna } = await supabase
+      const { data: vocerosComuna } = await demoClient
         .from('voceros_comuna')
         .select('id_voceroc, nombre_completo, cedula, unidad, comite, telefono, id_comuna');
       
@@ -700,7 +700,7 @@ export const MapaInteractivo = () => {
     const allPoints: LocationPoint[] = [];
     const sinUbicacionList: SinUbicacion[] = [];
 
-    const { data: comunas } = await supabase.from('datos_comuna').select('id_comuna, nombre_comuna, ubicacion_comuna!left(latitud, longitud)');
+    const { data: comunas } = await demoClient.from('datos_comuna').select('id_comuna, nombre_comuna, ubicacion_comuna!left(latitud, longitud)');
     if (comunas) {
       comunas.forEach((comuna: any) => {
         let ubic = comuna.ubicacion_comuna;
@@ -714,7 +714,7 @@ export const MapaInteractivo = () => {
       });
     }
 
-    const { data: consejos } = await supabase.from('datos_consejo_comunal').select('id_consejo, nombre_consejo, ubicacion_consejo!left(latitud, longitud)');
+    const { data: consejos } = await demoClient.from('datos_consejo_comunal').select('id_consejo, nombre_consejo, ubicacion_consejo!left(latitud, longitud)');
     if (consejos) {
       consejos.forEach((consejo: any) => {
         let ubic = consejo.ubicacion_consejo;
@@ -728,12 +728,12 @@ export const MapaInteractivo = () => {
       });
     }
 
-    const { data: ubicacionesSalas } = await supabase.from('ubicacion_sala').select('id_ubicacion_sala, id_comuna, latitud, longitud');
-    const { data: todasSalas } = await supabase.from('datos_sala_autogobierno').select('id_sala, nombre_sala, id_comuna');
+    const { data: ubicacionesSalas } = await demoClient.from('ubicacion_sala').select('id_ubicacion_sala, id_comuna, latitud, longitud');
+    const { data: todasSalas } = await demoClient.from('datos_sala_autogobierno').select('id_sala, nombre_sala, id_comuna');
     const salaConUbicacion = new Set();
     if (ubicacionesSalas && ubicacionesSalas.length) {
       const comunaIds = ubicacionesSalas.map(u => u.id_comuna);
-      const { data: salasInfo } = await supabase.from('datos_sala_autogobierno').select('id_sala, nombre_sala, id_comuna').in('id_comuna', comunaIds);
+      const { data: salasInfo } = await demoClient.from('datos_sala_autogobierno').select('id_sala, nombre_sala, id_comuna').in('id_comuna', comunaIds);
       const salaMap = new Map();
       if (salasInfo) salasInfo.forEach(s => salaMap.set(s.id_comuna, { id: s.id_sala, name: s.nombre_sala }));
       ubicacionesSalas.forEach(ubic => {

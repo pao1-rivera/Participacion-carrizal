@@ -7,7 +7,7 @@ import {
   FileText, Building2, X, CheckCircle2, Loader2, Eye,
   Users, ChevronDown, MapPin
 } from "lucide-react";
-import { supabase } from "@/app/lib/supabaseClient";
+import { demoClient } from "@/app/lib/demoClient";
 import { useAuth } from "@/context/AuthContext";
 import { UbicacionG } from "./UbicacionG";
 import { AlertModal } from "@/app/components/AlertModal";
@@ -15,7 +15,7 @@ import { AlertModal } from "@/app/components/AlertModal";
 // ==================== UTILIDADES ====================
 const getSignedUrlForSala = async (filePath: string): Promise<string | null> => {
   if (!filePath) return null;
-  const { data, error } = await supabase.storage
+  const { data, error } = await demoClient.storage
     .from('documentos_salas')
     .createSignedUrl(filePath, 60);
   if (error) {
@@ -135,7 +135,7 @@ export const DatosL = () => {
   // ==================== CATÁLOGOS ====================
   const fetchComunas = async () => {
     // Consultamos directo a la tabla aprovechando que el RLS lo permite para la Sala
-    const { data, error } = await supabase
+    const { data, error } = await demoClient
       .from('datos_comuna')
       .select('id_comuna, nombre_comuna')
       .eq('activo', true)
@@ -156,7 +156,7 @@ export const DatosL = () => {
       setSectores([]);
       return;
     }
-    const { data } = await supabase
+    const { data } = await demoClient
       .from('sectores')
       .select('id_sector, nombre_sector')
       .eq('id_datos_comuna', comunaId)
@@ -169,7 +169,7 @@ export const DatosL = () => {
       setConsejos([]);
       return;
     }
-    const { data: sectoresData } = await supabase
+    const { data: sectoresData } = await demoClient
       .from('sectores')
       .select('id_sector')
       .eq('id_datos_comuna', comunaId)
@@ -179,7 +179,7 @@ export const DatosL = () => {
       return;
     }
     const sectorIds = sectoresData.map(s => s.id_sector);
-    const { data: consejosData } = await supabase
+    const { data: consejosData } = await demoClient
       .from('datos_consejo_comunal')
       .select('id_consejo, nombre_consejo')
       .in('id_sector', sectorIds);
@@ -208,7 +208,7 @@ export const DatosL = () => {
     }
     const fetchSala = async () => {
       setLoading(true);
-      const { data, error } = await supabase
+      const { data, error } = await demoClient
         .from('datos_sala_autogobierno')
         .select('*')
         .eq('id_usuario', user.id)
@@ -233,7 +233,7 @@ export const DatosL = () => {
     const fileExt = file.name.split('.').pop();
     const fileName = `acta_constitutiva_${Date.now()}.${fileExt}`;
     const filePath = `${user.id}/${fileName}`;
-    const { error } = await supabase.storage
+    const { error } = await demoClient.storage
       .from('documentos_salas')
       .upload(filePath, file, { upsert: true });
     if (error) {
@@ -266,13 +266,13 @@ export const DatosL = () => {
     let error = null;
 
     if (savedId) {
-      const { error: updateError } = await supabase
+      const { error: updateError } = await demoClient
         .from('datos_sala_autogobierno')
         .update(nuevaSala)
         .eq('id_sala', savedId);
       error = updateError;
     } else {
-      const { data, error: insertError } = await supabase
+      const { data, error: insertError } = await demoClient
         .from('datos_sala_autogobierno')
         .insert([nuevaSala])
         .select()
@@ -292,14 +292,14 @@ export const DatosL = () => {
       const uploadedPath = await uploadActa(actaFile, savedId);
       if (uploadedPath) {
         actaPath = uploadedPath;
-        await supabase
+        await demoClient
           .from('datos_sala_autogobierno')
           .update({ acta_constitutiva_url: actaPath })
           .eq('id_sala', savedId);
       }
     }
 
-    const { data: refreshed } = await supabase
+    const { data: refreshed } = await demoClient
       .from('datos_sala_autogobierno')
       .select('*')
       .eq('id_sala', savedId)

@@ -26,7 +26,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '@/app/lib/utils';
-import { supabase } from '@/app/lib/supabaseClient';
+import { demoClient } from '@/app/lib/demoClient';
 import { useAuth } from '@/context/AuthContext';
 
 // Interfaces
@@ -130,7 +130,7 @@ export const FormacionSection: React.FC<{ activeTab?: string }> = ({ activeTab =
   const [facilitadorEditando, setFacilitadorEditando] = useState<Facilitador | null>(null);
   const [selectedPlantilla, setSelectedPlantilla] = useState<PlantillaCertificado | null>(null);
   
-  // Datos desde Supabase
+  // Datos desde demoClient
   const [cursos, setCursos] = useState<Curso[]>([]);
   const [facilitadores, setFacilitadores] = useState<Facilitador[]>([]);
   const [plantillas, setPlantillas] = useState<PlantillaCertificado[]>([]);
@@ -174,7 +174,7 @@ export const FormacionSection: React.FC<{ activeTab?: string }> = ({ activeTab =
   // Función para contar participantes de un curso
   const contarParticipantesCurso = async (idCurso: number): Promise<number> => {
     try {
-      const { count, error } = await supabase
+      const { count, error } = await demoClient
         .from('participantes_curso')
         .select('*', { count: 'exact', head: true })
         .eq('id_curso', idCurso);
@@ -191,7 +191,7 @@ export const FormacionSection: React.FC<{ activeTab?: string }> = ({ activeTab =
   const cargarParticipantesReales = async () => {
     setLoadingParticipantes(true);
     try {
-      const { data, error } = await supabase
+      const { data, error } = await demoClient
         .from('participantes_curso')
         .select(`
           *,
@@ -239,7 +239,7 @@ export const FormacionSection: React.FC<{ activeTab?: string }> = ({ activeTab =
   const cargarCursos = async () => {
     setLoading(true);
     try {
-      const { data, error } = await supabase
+      const { data, error } = await demoClient
         .from('cursos')
         .select('*')
         .order('created_at', { ascending: false });
@@ -284,7 +284,7 @@ export const FormacionSection: React.FC<{ activeTab?: string }> = ({ activeTab =
       return alert('Completa todos los campos obligatorios');
     }
     try {
-      const { error } = await supabase.from('cursos').insert({
+      const { error } = await demoClient.from('cursos').insert({
         titulo: nuevaOferta.titulo,
         tipo: nuevaOferta.tipo,
         modalidad: nuevaOferta.modalidad,
@@ -315,7 +315,7 @@ export const FormacionSection: React.FC<{ activeTab?: string }> = ({ activeTab =
   const handleEditarOferta = async () => {
     if (!cursoEditando) return;
     try {
-      const { error } = await supabase.from('cursos').update({
+      const { error } = await demoClient.from('cursos').update({
         titulo: nuevaOferta.titulo,
         tipo: nuevaOferta.tipo,
         modalidad: nuevaOferta.modalidad,
@@ -343,7 +343,7 @@ export const FormacionSection: React.FC<{ activeTab?: string }> = ({ activeTab =
   const handleEliminarCurso = async (curso: Curso) => {
     if (!confirm(`¿Eliminar "${curso.titulo}"?`)) return;
     try {
-      const { error } = await supabase.from('cursos').delete().eq('id_cursos', curso.id);
+      const { error } = await demoClient.from('cursos').delete().eq('id_cursos', curso.id);
       if (error) throw error;
       alert('Curso eliminado');
       cargarCursos();
@@ -369,7 +369,7 @@ export const FormacionSection: React.FC<{ activeTab?: string }> = ({ activeTab =
   const cargarFacilitadores = async () => {
     setLoadingFacilitadores(true);
     try {
-      const { data, error } = await supabase.from('facilitadores').select('*').order('nombre', { ascending: true });
+      const { data, error } = await demoClient.from('facilitadores').select('*').order('nombre', { ascending: true });
       if (error) throw error;
       const facilitadoresFormateados: Facilitador[] = data.map((fac: any) => ({
         id: fac.id_facilitador,
@@ -400,7 +400,7 @@ export const FormacionSection: React.FC<{ activeTab?: string }> = ({ activeTab =
       return alert('Completa los campos obligatorios');
     }
     try {
-      const { error } = await supabase.from('facilitadores').insert({
+      const { error } = await demoClient.from('facilitadores').insert({
         nombre: nuevoFacilitador.nombre,
         apellido: nuevoFacilitador.apellido,
         cedula: nuevoFacilitador.cedula,
@@ -450,7 +450,7 @@ export const FormacionSection: React.FC<{ activeTab?: string }> = ({ activeTab =
       return alert('Completa los campos obligatorios');
     }
     try {
-      const { error } = await supabase.from('facilitadores').update({
+      const { error } = await demoClient.from('facilitadores').update({
         nombre: nuevoFacilitador.nombre,
         apellido: nuevoFacilitador.apellido,
         cedula: nuevoFacilitador.cedula,
@@ -476,7 +476,7 @@ export const FormacionSection: React.FC<{ activeTab?: string }> = ({ activeTab =
   const handleEliminarFacilitador = async (facilitador: Facilitador) => {
     if (!confirm(`¿Eliminar a "${facilitador.name}"?`)) return;
     try {
-      const { error } = await supabase.from('facilitadores').delete().eq('id_facilitador', facilitador.id);
+      const { error } = await demoClient.from('facilitadores').delete().eq('id_facilitador', facilitador.id);
       if (error) throw error;
       alert('Facilitador eliminado');
       cargarFacilitadores();
@@ -489,7 +489,7 @@ export const FormacionSection: React.FC<{ activeTab?: string }> = ({ activeTab =
   const cargarPlantillas = async () => {
     setLoadingPlantillas(true);
     try {
-      const { data, error } = await supabase.from('plantillas_certificados').select('*').order('created_at', { ascending: false });
+      const { data, error } = await demoClient.from('plantillas_certificados').select('*').order('created_at', { ascending: false });
       if (error) throw error;
       setPlantillas(data);
     } catch (error) {
@@ -509,17 +509,17 @@ export const FormacionSection: React.FC<{ activeTab?: string }> = ({ activeTab =
     try {
       const fileExt = nuevaPlantilla.archivo.name.split('.').pop();
       const fileName = `${user.id}/${Date.now()}.${fileExt}`;
-      const { error: uploadError } = await supabase.storage
+      const { error: uploadError } = await demoClient.storage
         .from('plantillas_certificados')
         .upload(fileName, nuevaPlantilla.archivo);
       if (uploadError) throw uploadError;
 
-      const { data: signedUrlData } = await supabase.storage
+      const { data: signedUrlData } = await demoClient.storage
         .from('plantillas_certificados')
         .createSignedUrl(fileName, 60 * 60 * 24 * 365);
       if (!signedUrlData) throw new Error('No se pudo generar la URL firmada');
 
-      const { error: dbError } = await supabase.from('plantillas_certificados').insert({
+      const { error: dbError } = await demoClient.from('plantillas_certificados').insert({
         nombre: nuevaPlantilla.nombre,
         descripcion: nuevaPlantilla.descripcion,
         url_imagen: signedUrlData.signedUrl,
@@ -541,7 +541,7 @@ export const FormacionSection: React.FC<{ activeTab?: string }> = ({ activeTab =
   const handleEliminarPlantilla = async (plantilla: PlantillaCertificado) => {
     if (!confirm(`¿Eliminar la plantilla "${plantilla.nombre}"?`)) return;
     try {
-      const { error: dbError } = await supabase.from('plantillas_certificados').delete().eq('id_plantillas', plantilla.id);
+      const { error: dbError } = await demoClient.from('plantillas_certificados').delete().eq('id_plantillas', plantilla.id);
       if (dbError) throw dbError;
       alert('Plantilla eliminada');
       cargarPlantillas();

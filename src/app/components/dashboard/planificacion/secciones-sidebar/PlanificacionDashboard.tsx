@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Loader2, AlertCircle, BarChart3, PieChart as PieIcon, CheckCircle2, Building2, GraduationCap, Briefcase, Monitor } from 'lucide-react';
 import { motion } from 'framer-motion';
-import { supabase } from '@/app/lib/supabaseClient';
+import { demoClient } from '@/app/lib/demoClient';
 import { useAuth } from '@/context/AuthContext';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 
@@ -69,7 +69,7 @@ export const PlanificacionDashboard = ({ user }: { user: any }) => {
 
     try {
       let comunaId = null;
-      const { data: salaData } = await supabase
+      const { data: salaData } = await demoClient
         .from('datos_sala_autogobierno')
         .select('id_comuna')
         .eq('id_usuario', currentUser.id)
@@ -79,14 +79,14 @@ export const PlanificacionDashboard = ({ user }: { user: any }) => {
 
       let sectorIds: number[] = [];
       if (comunaId) {
-        const { data: sectores } = await supabase
+        const { data: sectores } = await demoClient
           .from('sectores')
           .select('id_sector')
           .eq('id_datos_comuna', comunaId);
         if (sectores) sectorIds = sectores.map(s => s.id_sector);
       }
 
-      let consejosQuery = supabase.from('datos_consejo_comunal').select('id_consejo, estatus_validacion');
+      let consejosQuery = demoClient.from('datos_consejo_comunal').select('id_consejo, estatus_validacion');
       if (sectorIds.length) consejosQuery = consejosQuery.in('id_sector', sectorIds);
       const { data: consejosData, error: consejosError } = await consejosQuery;
       if (consejosError) throw new Error(`Error en consejos: ${consejosError.message}`);
@@ -97,18 +97,18 @@ export const PlanificacionDashboard = ({ user }: { user: any }) => {
       const totalPendientes = consejosData?.filter(c => c.estatus_validacion === 'PENDIENTE' || !c.estatus_validacion).length || 0;
       const totalRechazados = consejosData?.filter(c => c.estatus_validacion === 'RECHAZADO').length || 0;
 
-      let salasQuery = supabase.from('datos_sala_autogobierno').select('id_sala', { count: 'exact', head: true });
+      let salasQuery = demoClient.from('datos_sala_autogobierno').select('id_sala', { count: 'exact', head: true });
       if (comunaId) salasQuery = salasQuery.eq('id_comuna', comunaId);
       const { count: totalSalas } = await salasQuery;
 
       let totalComunas = 0;
       if (comunaId) totalComunas = 1;
       else {
-        const { count } = await supabase.from('datos_comuna').select('id_comuna', { count: 'exact', head: true });
+        const { count } = await demoClient.from('datos_comuna').select('id_comuna', { count: 'exact', head: true });
         totalComunas = count || 0;
       }
 
-      const { count: totalVoceros } = await supabase.from('voceros').select('id_vocero', { count: 'exact', head: true });
+      const { count: totalVoceros } = await demoClient.from('voceros').select('id_vocero', { count: 'exact', head: true });
 
       let nudosAlta = 0, nudosMedia = 0, nudosBaja = 0, totalNudos = 0;
       const clasificarGravedad = (gravedad: string): 'alta' | 'media' | 'baja' => {
@@ -120,7 +120,7 @@ export const PlanificacionDashboard = ({ user }: { user: any }) => {
       };
 
       if (consejoIds.length) {
-        const { data: nudosConsejo } = await supabase
+        const { data: nudosConsejo } = await demoClient
           .from('nudos_criticos')
           .select('gravedad')
           .in('id_consejo', consejoIds);
@@ -138,11 +138,11 @@ export const PlanificacionDashboard = ({ user }: { user: any }) => {
       let comunaIdsConsulta: number[] = [];
       if (comunaId) comunaIdsConsulta = [comunaId];
       else {
-        const { data: todasComunas } = await supabase.from('datos_comuna').select('id_comuna').eq('activo', true);
+        const { data: todasComunas } = await demoClient.from('datos_comuna').select('id_comuna').eq('activo', true);
         if (todasComunas) comunaIdsConsulta = todasComunas.map(c => c.id_comuna);
       }
       if (comunaIdsConsulta.length) {
-        const { data: nudosComuna } = await supabase
+        const { data: nudosComuna } = await demoClient
           .from('nudos_criticos_comuna')
           .select('gravedad')
           .in('id_comuna', comunaIdsConsulta);
@@ -159,18 +159,18 @@ export const PlanificacionDashboard = ({ user }: { user: any }) => {
 
       let totalProyectos = 0;
       if (consejoIds.length) {
-        const { count } = await supabase
+        const { count } = await demoClient
           .from('proyectos')
           .select('id_proyecto', { count: 'exact', head: true })
           .in('id_consejo', consejoIds);
         totalProyectos = count || 0;
       }
 
-      let adultosQuery = supabase.from('adultos_mayores').select('id_adulto', { count: 'exact', head: true });
+      let adultosQuery = demoClient.from('adultos_mayores').select('id_adulto', { count: 'exact', head: true });
       if (comunaId) adultosQuery = adultosQuery.eq('id_comuna', comunaId);
       const { count: totalAdultosMayores } = await adultosQuery;
 
-      const { data: infraData } = await supabase.from('infraestructura_sala').select(`
+      const { data: infraData } = await demoClient.from('infraestructura_sala').select(`
         estado_estructural,
         acceso_internet,
         rampas_acceso,
@@ -195,7 +195,7 @@ export const PlanificacionDashboard = ({ user }: { user: any }) => {
       });
 
       // Estadísticas de cursos
-      const { data: cursosData, error: cursosError } = await supabase
+      const { data: cursosData, error: cursosError } = await demoClient
         .from('cursos')
         .select('*')
         .eq('publicado', true);
@@ -249,7 +249,7 @@ export const PlanificacionDashboard = ({ user }: { user: any }) => {
       
       for (const curso of cursos) {
         cuposTotales += curso.cupos || 0;
-        const { count } = await supabase
+        const { count } = await demoClient
           .from('participantes_curso')
           .select('*', { count: 'exact', head: true })
           .eq('id_curso', curso.id_cursos);

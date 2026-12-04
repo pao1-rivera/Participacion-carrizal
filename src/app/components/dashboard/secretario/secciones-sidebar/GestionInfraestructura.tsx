@@ -7,7 +7,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '@/app/lib/utils';
-import { supabase } from '@/app/lib/supabaseClient';
+import { demoClient } from '@/app/lib/demoClient';
 import { useAuth } from '@/context/AuthContext';
 
 // ==================== INTERFACES ====================
@@ -112,7 +112,7 @@ export const GestionInfraestructura = () => {
   const cargarSalas = useCallback(async () => {
     setLoading(true);
     try {
-      const { data: salasData, error: salasError } = await supabase
+      const { data: salasData, error: salasError } = await demoClient
         .from('datos_sala_autogobierno')
         .select('id_sala, nombre_sala, ubicacion, estatus, id_comuna, id_sector')
         .order('nombre_sala');
@@ -131,7 +131,7 @@ export const GestionInfraestructura = () => {
     setLoadingStats(true);
     try {
       // Obtener todas las infraestructuras
-      const { data: infraData, error: infraError } = await supabase
+      const { data: infraData, error: infraError } = await demoClient
         .from('infraestructura_sala')
         .select('id_sala, acceso_internet, estado_estructural');
       
@@ -161,7 +161,7 @@ export const GestionInfraestructura = () => {
   const cargarInfraestructura = async (id_sala: number) => {
     setLoadingInfra(true);
     try {
-      const { data: infraData, error: infraError } = await supabase
+      const { data: infraData, error: infraError } = await demoClient
         .from('infraestructura_sala')
         .select('*')
         .eq('id_sala', id_sala)

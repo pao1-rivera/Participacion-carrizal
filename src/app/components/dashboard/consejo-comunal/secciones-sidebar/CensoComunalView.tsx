@@ -9,7 +9,7 @@ import {
   Droplets, Trash, Zap as ZapIcon, FlameKindling
 } from "lucide-react";
 import { cn } from "@/app/lib/utils";
-import { supabase } from "@/app/lib/supabaseClient";
+import { demoClient } from "@/app/lib/demoClient";
 import { useAuth } from "@/context/AuthContext";
 import * as XLSX from 'xlsx';
 import jsPDF from 'jspdf';
@@ -465,7 +465,7 @@ export const CensoComunalView = ({ onNavigate }: CensoComunalViewProps) => {
       setLoading(true);
       setNoConsejo(false);
 
-      const { data: consejoData, error: consejoError } = await supabase
+      const { data: consejoData, error: consejoError } = await demoClient
         .from('datos_consejo_comunal')
         .select('id_consejo, nombre_consejo')
         .or(`id_usuario.eq.${user.id},id_usuario_auxiliar.eq.${user.id}`)
@@ -485,13 +485,13 @@ export const CensoComunalView = ({ onNavigate }: CensoComunalViewProps) => {
         const fichasData = await cargarFichasConFamiliares(id);
         setFichas(fichasData);
 
-        const { data: fichasMigradas } = await supabase
+        const { data: fichasMigradas } = await demoClient
           .from('censo_fichas')
           .select('id_ficha')
           .eq('id_consejo', id)
           .eq('migrado', true);
 
-        const { data: familiaresMigrados } = await supabase
+        const { data: familiaresMigrados } = await demoClient
           .from('censo_familiares')
           .select('id')
           .eq('migrado', true);
@@ -516,7 +516,7 @@ export const CensoComunalView = ({ onNavigate }: CensoComunalViewProps) => {
   const eliminarArchivosPorPrefijo = async (consejoId: number, prefijoNombre: string): Promise<void> => {
     const bucketName = 'censo_archivos';
     const folderPath = `${consejoId}/`;
-    const { data, error } = await supabase.storage
+    const { data, error } = await demoClient.storage
       .from(bucketName)
       .list(folderPath, { limit: 100 });
     if (error) return;
@@ -524,14 +524,14 @@ export const CensoComunalView = ({ onNavigate }: CensoComunalViewProps) => {
       const archivos = data
         .filter(item => item.name.startsWith(prefijoNombre))
         .map(item => `${folderPath}${item.name}`);
-      if (archivos.length) await supabase.storage.from(bucketName).remove(archivos);
+      if (archivos.length) await demoClient.storage.from(bucketName).remove(archivos);
     }
   };
 
   const uploadExcelFile = async (file: File, nombreBase: string): Promise<string | null> => {
     if (!consejoId) return null;
     const filePath = `${consejoId}/${nombreBase}`;
-    const { error } = await supabase.storage
+    const { error } = await demoClient.storage
       .from('censo_archivos')
       .upload(filePath, file, { upsert: true });
     if (error) {
@@ -546,14 +546,14 @@ export const CensoComunalView = ({ onNavigate }: CensoComunalViewProps) => {
     const bucketName = 'censo_archivos';
     let cleanPath = filePath;
     if (filePath.includes('http')) {
-      const searchString = `/storage/v1/object/public/${bucketName}/`;
+      const searchString = `/demo-files/${bucketName}/`;
       const pathStart = filePath.indexOf(searchString);
       if (pathStart !== -1) {
         cleanPath = filePath.substring(pathStart + searchString.length);
       }
     }
     cleanPath = cleanPath.startsWith('/') ? cleanPath.substring(1) : cleanPath;
-    const { data, error } = await supabase.storage
+    const { data, error } = await demoClient.storage
       .from(bucketName)
       .createSignedUrl(cleanPath, 3600);
     if (error) {
@@ -568,14 +568,14 @@ export const CensoComunalView = ({ onNavigate }: CensoComunalViewProps) => {
     const bucketName = 'censo_archivos';
     let relativePath = pathOrUrl;
     if (pathOrUrl.includes('http')) {
-      const searchString = `/storage/v1/object/public/${bucketName}/`;
+      const searchString = `/demo-files/${bucketName}/`;
       const pathStart = pathOrUrl.indexOf(searchString);
       if (pathStart !== -1) {
         relativePath = pathOrUrl.substring(pathStart + searchString.length);
       }
     }
     relativePath = relativePath.startsWith('/') ? relativePath.substring(1) : relativePath;
-    const { error } = await supabase.storage
+    const { error } = await demoClient.storage
       .from(bucketName)
       .remove([relativePath]);
     if (error) {
@@ -588,7 +588,7 @@ export const CensoComunalView = ({ onNavigate }: CensoComunalViewProps) => {
     if (!consejoId) return;
 
     try {
-      const { data: fichaActual, error: fichaError } = await supabase
+      const { data: fichaActual, error: fichaError } = await demoClient
         .from('censo_fichas')
         .select('*')
         .eq('id_ficha', id_ficha)
@@ -598,7 +598,7 @@ export const CensoComunalView = ({ onNavigate }: CensoComunalViewProps) => {
         throw new Error('No se pudo obtener la ficha actual');
       }
 
-      const { data: nuevaFicha, error: nuevaFichaError } = await supabase
+      const { data: nuevaFicha, error: nuevaFichaError } = await demoClient
         .from('censo_fichas')
         .insert({
           id_consejo: consejoId,
@@ -640,7 +640,7 @@ export const CensoComunalView = ({ onNavigate }: CensoComunalViewProps) => {
         throw new Error('No se pudo crear la nueva ficha');
       }
 
-      const { data: familiaresActuales, error: familiaresError } = await supabase
+      const { data: familiaresActuales, error: familiaresError } = await demoClient
         .from('censo_familiares')
         .select('*')
         .eq('id_ficha', id_ficha)
@@ -659,7 +659,7 @@ export const CensoComunalView = ({ onNavigate }: CensoComunalViewProps) => {
         }));
         delete (nuevosFamiliares as any).id;
         
-        const { error: insertError } = await supabase
+        const { error: insertError } = await demoClient
           .from('censo_familiares')
           .insert(nuevosFamiliares);
         
@@ -669,7 +669,7 @@ export const CensoComunalView = ({ onNavigate }: CensoComunalViewProps) => {
       }
 
       const fechaMigracion = new Date().toISOString().split('T')[0];
-      const { error: updateError } = await supabase
+      const { error: updateError } = await demoClient
         .from('censo_fichas')
         .update({
           migrado: true,
@@ -720,7 +720,7 @@ export const CensoComunalView = ({ onNavigate }: CensoComunalViewProps) => {
             async (motivoMigracion) => {
               const fechaMigracion = new Date().toISOString().split('T')[0];
               
-              const { error } = await supabase
+              const { error } = await demoClient
                 .from('censo_fichas')
                 .update({
                   migrado: true,
@@ -749,7 +749,7 @@ export const CensoComunalView = ({ onNavigate }: CensoComunalViewProps) => {
         async (motivoMigracion) => {
           const fechaMigracion = new Date().toISOString().split('T')[0];
           
-          const { error } = await supabase
+          const { error } = await demoClient
             .from('censo_familiares')
             .update({
               migrado: true,
@@ -781,12 +781,12 @@ export const CensoComunalView = ({ onNavigate }: CensoComunalViewProps) => {
   };
 
   const eliminarFichaCompleta = async (idFicha: string) => {
-    await supabase.from('censo_familiares').delete().eq('id_ficha', idFicha);
-    await supabase.from('censo_fichas').delete().eq('id_ficha', idFicha);
+    await demoClient.from('censo_familiares').delete().eq('id_ficha', idFicha);
+    await demoClient.from('censo_fichas').delete().eq('id_ficha', idFicha);
   };
 
   const cargarFichasConFamiliares = async (idConsejo: number): Promise<FichaCensada[]> => {
-    const { data: fichasData } = await supabase
+    const { data: fichasData } = await demoClient
       .from('censo_fichas')
       .select('*')
       .eq('id_consejo', idConsejo)
@@ -797,7 +797,7 @@ export const CensoComunalView = ({ onNavigate }: CensoComunalViewProps) => {
 
     const fichasConFamiliares = await Promise.all(
       fichasData.map(async (ficha: any) => {
-        const { data: familiaresData } = await supabase
+        const { data: familiaresData } = await demoClient
           .from('censo_familiares')
           .select('*')
           .eq('id_ficha', ficha.id_ficha)
@@ -952,7 +952,7 @@ export const CensoComunalView = ({ onNavigate }: CensoComunalViewProps) => {
     if (!consejoId || !cedula || cedula === 'S/C' || cedula === '_' || cedula.length < 5) {
       return { existe: false };
     }
-    const { data: jefeData } = await supabase
+    const { data: jefeData } = await demoClient
       .from('censo_fichas')
       .select('id_ficha, nombres, apellidos, cedula')
       .eq('id_consejo', consejoId)
@@ -962,7 +962,7 @@ export const CensoComunalView = ({ onNavigate }: CensoComunalViewProps) => {
     if (jefeData) {
       return { existe: true, nombre: `${jefeData.nombres || ''} ${jefeData.apellidos || ''}`.trim(), idFicha: jefeData.id_ficha };
     }
-    const { data: familiarData } = await supabase
+    const { data: familiarData } = await demoClient
       .from('censo_familiares')
       .select('nombre_familiar, apellido_familiar, cedula, id_ficha')
       .eq('cedula', cedula)
@@ -1147,7 +1147,7 @@ export const CensoComunalView = ({ onNavigate }: CensoComunalViewProps) => {
         }
       }
 
-      const { data: fichaData, error: fichaError } = await supabase
+      const { data: fichaData, error: fichaError } = await demoClient
         .from('censo_fichas')
         .insert({
           id_consejo: consejoId,
@@ -1246,7 +1246,7 @@ export const CensoComunalView = ({ onNavigate }: CensoComunalViewProps) => {
       }
 
       if (familiares.length > 0) {
-        const { error: familiaresError } = await supabase
+        const { error: familiaresError } = await demoClient
           .from('censo_familiares')
           .insert(familiares)
           .select();

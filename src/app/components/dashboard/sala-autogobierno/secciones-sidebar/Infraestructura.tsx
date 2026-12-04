@@ -7,7 +7,7 @@ import {
   Droplets, ShieldCheck, X, CheckCircle2, Info, AlertCircle,
   Settings, Zap, Maximize, Wind, Sun, ChevronLeft, ChevronRight, Loader2
 } from "lucide-react";
-import { supabase } from "@/app/lib/supabaseClient";
+import { demoClient } from "@/app/lib/demoClient";
 import { useAuth } from "@/context/AuthContext";
 import { AlertModal } from "@/app/components/AlertModal";
 
@@ -270,7 +270,7 @@ export const Infraestructura = ({ onNavigate }: InfraestructuraProps) => {
   useEffect(() => {
     if (!user?.id) return;
     const fetchSalaId = async () => {
-      const { data, error } = await supabase
+      const { data, error } = await demoClient
         .from('datos_sala_autogobierno')
         .select('id_sala')
         .eq('id_usuario', user.id)
@@ -307,7 +307,7 @@ export const Infraestructura = ({ onNavigate }: InfraestructuraProps) => {
 
   // Cargar diagnóstico existente
   const cargarDiagnostico = async (idSala: number) => {
-    const { data, error } = await supabase
+    const { data, error } = await demoClient
       .from('infraestructura_sala')
       .select('*')
       .eq('id_sala', idSala)
@@ -418,7 +418,7 @@ export const Infraestructura = ({ onNavigate }: InfraestructuraProps) => {
       seguridad_cerraduras: formData.seguridadCerraduras || null
     };
 
-    const { data: existing } = await supabase
+    const { data: existing } = await demoClient
       .from('infraestructura_sala')
       .select('id_infraestructura')
       .eq('id_sala', salaId)
@@ -426,13 +426,13 @@ export const Infraestructura = ({ onNavigate }: InfraestructuraProps) => {
 
     let error = null;
     if (existing) {
-      const { error: updateError } = await supabase
+      const { error: updateError } = await demoClient
         .from('infraestructura_sala')
         .update(payload)
         .eq('id_infraestructura', existing.id_infraestructura);
       error = updateError;
     } else {
-      const { error: insertError } = await supabase
+      const { error: insertError } = await demoClient
         .from('infraestructura_sala')
         .insert([payload]);
       error = insertError;

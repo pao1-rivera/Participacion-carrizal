@@ -6,7 +6,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useRouter } from 'next/navigation';
 import { useAuth } from "@/context/AuthContext";
 import { Users, X, CheckCircle } from "lucide-react";
-import { supabase } from "@/app/lib/supabaseClient";
+import { demoClient } from "@/app/lib/demoClient";
 import { DashboardNavbar } from "../common/DashboardNavbar";
 import { PerfilView } from "../common/PerfilView";
 import { NotificationsPage } from "../common/Notification";
@@ -68,7 +68,7 @@ export const ConsejoComunalDashboard = ({ user, onLogout }: { user: any; onLogou
       }
       setCargandoConsejo(true); // empezamos la carga
 
-      const { data: consejoData, error: idError } = await supabase
+      const { data: consejoData, error: idError } = await demoClient
         .from('datos_consejo_comunal')
         .select('id_consejo')
         .or(`id_usuario.eq.${user.id},id_usuario_auxiliar.eq.${user.id}`)
@@ -86,7 +86,7 @@ export const ConsejoComunalDashboard = ({ user, onLogout }: { user: any; onLogou
         return;
       }
 
-      const { data: nombreData, error: nombreError } = await supabase
+      const { data: nombreData, error: nombreError } = await demoClient
         .from('datos_consejo_comunal')
         .select('nombre_consejo')
         .eq('id_consejo', consejoData.id_consejo)

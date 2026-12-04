@@ -3,12 +3,22 @@
 // Roles del sistema según la tabla rol_usuario
 export type Role =
   | 'admin'
+  | 'super_admin'
   | 'alcaldesa'
   | 'secretario'
   | 'director'
   | 'sala_autogobierno'
   | 'comuna'
-  | 'consejo_comunal';
+  | 'consejo_comunal'
+  | 'vocero_cc'
+  | 'vocero_c'
+  | 'coordinador_s'
+  | 'planificacion'
+  | 'digitalizacion'
+  | 'direcomunas'
+  | 'director_comunas'
+  | 'adultomayor'
+  | 'director_adulto';
 
 // Tipos de director según la tabla datos_director
 export type DirectorType =

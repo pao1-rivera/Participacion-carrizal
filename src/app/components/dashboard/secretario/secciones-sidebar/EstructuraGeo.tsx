@@ -7,7 +7,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '@/app/lib/utils';
-import { supabase } from '@/app/lib/supabaseClient';
+import { demoClient } from '@/app/lib/demoClient';
 
 // ==================== TIPOS ====================
 interface Comuna {
@@ -116,7 +116,7 @@ export const EstructuraGeo = () => {
   const getSignedUrl = async (bucket: string, filePath: string): Promise<string | null> => {
     if (!filePath) return null;
     try {
-      const { data, error } = await supabase.storage
+      const { data, error } = await demoClient.storage
         .from(bucket)
         .createSignedUrl(filePath, 3600); // 1 hora de vigencia
       if (error) {
@@ -130,11 +130,11 @@ export const EstructuraGeo = () => {
     }
   };
 
-  // Cargar datos desde Supabase
+  // Cargar datos desde demoClient
   const cargarDatos = useCallback(async () => {
     setLoading(true);
     try {
-      const { data: comunasData, error: comunasError } = await supabase
+      const { data: comunasData, error: comunasError } = await demoClient
         .from('datos_comuna')
         .select(`
           id_comuna, nombre_comuna, rif, codigo_situr, activo, 
@@ -146,7 +146,7 @@ export const EstructuraGeo = () => {
       if (comunasError) throw comunasError;
       setComunas(comunasData || []);
 
-      const { data: consejosData, error: consejosError } = await supabase
+      const { data: consejosData, error: consejosError } = await demoClient
         .from('datos_consejo_comunal')
         .select(`
           id_consejo, nombre_consejo, rif, codigo_situr, estatus_validacion,
@@ -158,7 +158,7 @@ export const EstructuraGeo = () => {
       if (consejosError) throw consejosError;
       setConsejos(consejosData || []);
 
-      const { data: salasData, error: salasError } = await supabase
+      const { data: salasData, error: salasError } = await demoClient
         .from('datos_sala_autogobierno')
         .select(`
           id_sala, nombre_sala, ubicacion, estatus, id_comuna, id_sector,

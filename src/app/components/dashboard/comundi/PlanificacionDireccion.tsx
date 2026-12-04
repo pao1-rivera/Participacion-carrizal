@@ -8,7 +8,7 @@ import {
   Edit, Trash2, Clock, Save, X, History, Eye, Upload, Download, Trash, Send
 } from 'lucide-react';
 import { cn } from '@/app/lib/utils';
-import { supabase } from '@/app/lib/supabaseClient';
+import { demoClient } from '@/app/lib/demoClient';
 import { useAuth } from '@/context/AuthContext';
 import { AlertModal } from '@/app/components/AlertModal';
 
@@ -419,7 +419,7 @@ useEffect(() => {
   const verificarSolicitud = async () => {
     if (!user?.id) return;
     setCargandoSolicitud(true);
-    const { data, error } = await supabase
+    const { data, error } = await demoClient
       .from('solicitudes_reportes')
       .select('id, solicitado_por, fecha_solicitud')
       .eq('id_usuario', user.id)
@@ -464,7 +464,7 @@ useEffect(() => {
     const fechaInicio = filtroFecha.toISOString().split('T')[0];
     const fechaFin = getFechaFinSemana(filtroFecha).toISOString().split('T')[0];
     
-    const { data, error } = await supabase
+    const { data, error } = await demoClient
       .from('planificacion_semanal')
       .select('*')
       .eq('id_usuario', user.id)
@@ -490,7 +490,7 @@ useEffect(() => {
     if (!user?.id) return;
     setLoadingObjetivos(true);
     const inicioStr = inicio.toISOString().split('T')[0];
-    const { data, error } = await supabase
+    const { data, error } = await demoClient
       .from('planificacion_objetivos_semana')
       .select('objetivos')
       .eq('id_usuario', user.id)
@@ -508,7 +508,7 @@ useEffect(() => {
   const cargarHistorial = async () => {
     if (!user?.id) return;
     setLoadingHistorial(true);
-    const { data, error } = await supabase
+    const { data, error } = await demoClient
       .from('planificacion_semanal')
       .select('id, fecha_ejecucion, cumplido')
       .eq('id_usuario', user.id)
@@ -564,7 +564,7 @@ useEffect(() => {
     setLoadingSemanaSeleccionada(true);
     const fechaInicio = inicio.toISOString().split('T')[0];
     const fechaFin = getFechaFinSemana(inicio).toISOString().split('T')[0];
-    const { data, error } = await supabase
+    const { data, error } = await demoClient
       .from('planificacion_semanal')
       .select('*')
       .eq('id_usuario', user.id)
@@ -605,7 +605,7 @@ useEffect(() => {
   const guardarObjetivosSemana = async (texto: string) => {
     if (!user?.id) return;
     const inicioStr = semanaInicio.toISOString().split('T')[0];
-    const { error } = await supabase
+    const { error } = await demoClient
       .from('planificacion_objetivos_semana')
       .upsert({
         semana_inicio: inicioStr,
@@ -647,12 +647,12 @@ useEffect(() => {
     };
     let error;
     if (editandoActividad) {
-      ({ error } = await supabase
+      ({ error } = await demoClient
         .from('planificacion_semanal')
         .update(data)
         .eq('id', editandoActividad.id));
     } else {
-      ({ error } = await supabase.from('planificacion_semanal').insert([data]));
+      ({ error } = await demoClient.from('planificacion_semanal').insert([data]));
     }
     if (error) {
       console.error(error);
@@ -676,7 +676,7 @@ useEffect(() => {
   };
 
   const handleEliminarSemanal = async (id: number) => {
-    const { error } = await supabase.from('planificacion_semanal').delete().eq('id', id);
+    const { error } = await demoClient.from('planificacion_semanal').delete().eq('id', id);
     if (error) showAlert('Error', 'No se pudo eliminar', 'danger');
     else {
       showAlert('Eliminado', 'Actividad eliminada', 'success');
@@ -699,7 +699,7 @@ useEffect(() => {
     } else {
       updateData.motivo_incumplimiento = null;
     }
-    const { error } = await supabase
+    const { error } = await demoClient
       .from('planificacion_semanal')
       .update(updateData)
       .eq('id', actividad.id);
@@ -713,7 +713,7 @@ useEffect(() => {
       showAlert('Motivo requerido', 'Debe indicar el motivo de incumplimiento', 'warning');
       return;
     }
-    const { error } = await supabase
+    const { error } = await demoClient
       .from('planificacion_semanal')
       .update({ cumplido: false, motivo_incumplimiento: motivoModal.motivo.trim() })
       .eq('id', motivoModal.id);
@@ -726,7 +726,7 @@ useEffect(() => {
   const fetchReportes = async () => {
     if (!user?.id) return;
     setLoadingReportes(true);
-    const { data, error } = await supabase
+    const { data, error } = await demoClient
       .from('reportes_direccion')
       .select('*')
       .eq('id_usuario', user.id)
@@ -759,7 +759,7 @@ const subirReporte = async (event: React.ChangeEvent<HTMLInputElement>) => {
   const nombreArchivo = `${Date.now()}_${file.name.replace(/\s/g, '_')}`;
   const rutaArchivo = `${user.id}/${nombreArchivo}`;
 
-  const { error: uploadError } = await supabase.storage
+  const { error: uploadError } = await demoClient.storage
     .from('reportes_direccion')
     .upload(rutaArchivo, file);
   if (uploadError) {
@@ -769,7 +769,7 @@ const subirReporte = async (event: React.ChangeEvent<HTMLInputElement>) => {
     return;
   }
 
-  const { error: dbError } = await supabase
+  const { error: dbError } = await demoClient
     .from('reportes_direccion')
     .insert({
       nombre: file.name,
@@ -782,14 +782,14 @@ const subirReporte = async (event: React.ChangeEvent<HTMLInputElement>) => {
   if (dbError) {
     console.error(dbError);
     showAlert('Error', 'No se pudo guardar el registro del reporte', 'danger');
-    await supabase.storage.from('reportes_direccion').remove([rutaArchivo]);
+    await demoClient.storage.from('reportes_direccion').remove([rutaArchivo]);
   } else {
     showAlert('Éxito', 'Reporte subido correctamente', 'success');
     await fetchReportes();
 
     // *** NUEVO: Si había una solicitud pendiente, marcarla como completada ***
     if (solicitudPendiente) {
-      const { error: updateError } = await supabase
+      const { error: updateError } = await demoClient
         .from('solicitudes_reportes')
         .update({ estado: 'completado' })
         .eq('id', solicitudPendiente.id);
@@ -805,7 +805,7 @@ const subirReporte = async (event: React.ChangeEvent<HTMLInputElement>) => {
 };
 
   const enviarASecretaria = async (reporte: Reporte) => {
-    const { error } = await supabase
+    const { error } = await demoClient
       .from('reportes_direccion')
       .update({ enviado: true })
       .eq('id', reporte.id);
@@ -818,7 +818,7 @@ const subirReporte = async (event: React.ChangeEvent<HTMLInputElement>) => {
   };
 
   const descargarReporte = async (reporte: Reporte) => {
-    const { data, error } = await supabase.storage
+    const { data, error } = await demoClient.storage
       .from('reportes_direccion')
       .createSignedUrl(reporte.archivo_url, 60);
     if (error) {
@@ -829,7 +829,7 @@ const subirReporte = async (event: React.ChangeEvent<HTMLInputElement>) => {
   };
 
   const eliminarReporte = async (id: number, archivoUrl: string) => {
-    const { error: deleteStorageError } = await supabase.storage
+    const { error: deleteStorageError } = await demoClient.storage
       .from('reportes_direccion')
       .remove([archivoUrl]);
     if (deleteStorageError) {
@@ -837,7 +837,7 @@ const subirReporte = async (event: React.ChangeEvent<HTMLInputElement>) => {
       showAlert('Error', 'No se pudo eliminar el archivo', 'danger');
       return;
     }
-    const { error: deleteDbError } = await supabase
+    const { error: deleteDbError } = await demoClient
       .from('reportes_direccion')
       .delete()
       .eq('id', id);

@@ -4,7 +4,7 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import { AlertCircle, Loader2, ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from '@/app/lib/utils';
-import { supabase } from '@/app/lib/supabaseClient';
+import { demoClient } from '@/app/lib/demoClient';
 import { useAuth } from '@/context/AuthContext';
 import { AlertModal } from "@/app/components/AlertModal";
 
@@ -156,14 +156,14 @@ export const NudosG = () => {
     setLoading(true);
     try {
       // Tabla consejo
-      const { data: consejoNudos, error: err1 } = await supabase
+      const { data: consejoNudos, error: err1 } = await demoClient
         .from('nudos_criticos')
         .select('id_nudo, titulo, gravedad, estado, latitud, longitud')
         .order('created_at', { ascending: false });
       if (err1) throw err1;
 
       // Tabla comuna (incluimos estado aunque no exista, se asigna 'activo' por defecto)
-      const { data: comunaNudos, error: err2 } = await supabase
+      const { data: comunaNudos, error: err2 } = await demoClient
         .from('nudos_criticos_comuna')
         .select('id_nudo_comuna, titulo, gravedad, latitud, longitud')
         .order('created_at', { ascending: false });

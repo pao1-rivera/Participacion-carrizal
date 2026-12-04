@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { cn } from '@/app/lib/utils';
-import { supabase } from '@/app/lib/supabaseClient';
+import { demoClient } from '@/app/lib/demoClient';
 import { useAuth } from '@/context/AuthContext';
 
 import 'leaflet/dist/leaflet.css';
@@ -167,7 +167,7 @@ const DetalleNudosEntidad = ({
       setError(null);
       try {
         if (entidad.tipo === 'consejo') {
-          const { data, error } = await supabase
+          const { data, error } = await demoClient
             .from('nudos_criticos')
             .select('*')
             .eq('id_consejo', entidad.id);
@@ -186,7 +186,7 @@ const DetalleNudosEntidad = ({
           }));
           setNudos(nudosFormateados);
         } else {
-          const { data, error } = await supabase
+          const { data, error } = await demoClient
             .from('nudos_criticos_comuna')
             .select('*')
             .eq('id_comuna', entidad.id);
@@ -355,7 +355,7 @@ export const ZonasAtencion = () => {
     setLoading(true);
     setErrorMsg(null);
     try {
-      const { data: consejosNudos, error: err1 } = await supabase
+      const { data: consejosNudos, error: err1 } = await demoClient
         .from('nudos_criticos')
         .select(`
           id_nudo,
@@ -370,7 +370,7 @@ export const ZonasAtencion = () => {
         .order('created_at', { ascending: false });
       if (err1) throw err1;
 
-      const { data: comunasNudos, error: err2 } = await supabase
+      const { data: comunasNudos, error: err2 } = await demoClient
         .from('nudos_criticos_comuna')
         .select(`
           id_nudo_comuna,

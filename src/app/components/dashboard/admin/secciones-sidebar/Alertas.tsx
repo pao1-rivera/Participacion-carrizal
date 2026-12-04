@@ -10,7 +10,7 @@ import {
   X, Loader2, ChevronLeft, ChevronRight
 } from "lucide-react";
 import { cn } from "@/app/lib/utils";
-import { supabase } from "@/app/lib/supabaseClient";
+import { demoClient } from "@/app/lib/demoClient";
 import { useAuth } from "@/context/AuthContext";
 
 // Componentes Reutilizables
@@ -74,7 +74,7 @@ export const Alertas = () => {
     if (!user?.id) return;
     
     try {
-      const { data, error } = await supabase
+      const { data, error } = await demoClient
         .from("perfil_usuario")
         .select(`
           id_rol,
@@ -123,7 +123,7 @@ export const Alertas = () => {
       console.log("🔍 Cargando tickets para usuario:", user.id);
 
       // Primero obtener los tickets
-      let query = supabase
+      let query = demoClient
         .from("soporte")
         .select("*")
         .order("fecha_creacion", { ascending: false });
@@ -151,7 +151,7 @@ export const Alertas = () => {
       console.log("👥 Usuarios a buscar:", userIds);
 
       // Obtener perfiles de usuarios
-      const { data: perfilesData, error: perfilesError } = await supabase
+      const { data: perfilesData, error: perfilesError } = await demoClient
         .from("perfil_usuario")
         .select(`
           id_usuario, 
@@ -218,7 +218,7 @@ export const Alertas = () => {
   useEffect(() => {
     if (!user) return;
 
-    const channel = supabase
+    const channel = demoClient
       .channel("soporte-changes-a")
       .on(
         "postgres_changes", 
@@ -231,7 +231,7 @@ export const Alertas = () => {
       .subscribe();
 
     return () => {
-      supabase.removeChannel(channel);
+      demoClient.removeChannel(channel);
     };
   }, [user, cargarTickets]);
 
@@ -247,7 +247,7 @@ export const Alertas = () => {
     
     setUpdatingStatus(true);
     try {
-      const { error } = await supabase
+      const { error } = await demoClient
         .from("soporte")
         .update({
           estatus: nuevoEstatus,
@@ -289,7 +289,7 @@ export const Alertas = () => {
     
     setUpdatingStatus(true);
     try {
-      const { error } = await supabase
+      const { error } = await demoClient
         .from("soporte")
         .update({
           respuesta: respuestaTexto,

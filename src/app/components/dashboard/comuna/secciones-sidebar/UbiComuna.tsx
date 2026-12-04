@@ -19,7 +19,7 @@ import {
   FileCheck
 } from "lucide-react";
 import { cn } from "@/app/lib/utils";
-import { supabase } from "@/app/lib/supabaseClient";
+import { demoClient } from "@/app/lib/demoClient";
 import { useAuth } from "@/context/AuthContext";
 import { AlertModal } from "@/app/components/AlertModal";
 import "leaflet/dist/leaflet.css";
@@ -230,7 +230,7 @@ export const UbiComuna = ({ onBack, onNavigate }: UbiComunaProps) => {
     try {
       setLoading(true);
       // 1. Verificar si el usuario tiene comuna registrada
-      const { data: comunaData, error: comunaError } = await supabase
+      const { data: comunaData, error: comunaError } = await demoClient
         .from('datos_comuna')
         .select('id_comuna')
         .or(`id_usuario.eq.${user.id},id_usuario_auxiliar.eq.${user.id}`)
@@ -248,17 +248,16 @@ export const UbiComuna = ({ onBack, onNavigate }: UbiComunaProps) => {
       setComunaId(idComuna);
       setNoComuna(false);
 
-      // 2. Llamar a la RPC
-      const { data: rpcData, error: rpcError } = await supabase.rpc('get_comuna_data', {
-        p_user_id: user.id,
-      });
-
-      if (rpcError) {
-        console.error('Error en RPC:', rpcError);
-        showAlert('Error cargando datos', 'No se pudieron obtener los detalles de la comuna. Intenta recargar.', 'danger');
-        setLoading(false);
-        return;
-      }
+      const [{ data: ubicacion }, { data: consejosData }, { data: ubicacionesConsejos }] = await Promise.all([
+        demoClient.from('ubicacion_comuna').select('*').eq('id_comuna', idComuna).maybeSingle(),
+        demoClient.from('datos_consejo_comunal').select('id_consejo, nombre_consejo').eq('id_comuna', idComuna),
+        demoClient.from('ubicacion_consejo').select('*').eq('id_comuna', idComuna),
+      ]);
+      const rpcData = {
+        ubicacion_comuna: ubicacion,
+        consejos: consejosData || [],
+        ubicaciones_consejos: ubicacionesConsejos || [],
+      };
 
       // Procesar ubicación de la comuna
       if (rpcData?.ubicacion_comuna) {
@@ -283,10 +282,10 @@ export const UbiComuna = ({ onBack, onNavigate }: UbiComunaProps) => {
       }
 
       // Procesar consejos
-      const consejosData = rpcData?.consejos || [];
-      const ubicacionesConsejos = rpcData?.ubicaciones_consejos || [];
-      const consejosConUbicacion = consejosData.map((consejo: any) => {
-        const ub = ubicacionesConsejos.find((u: any) => u.id_consejo === consejo.id_consejo);
+      const consejos = rpcData.consejos;
+      const ubicaciones = rpcData.ubicaciones_consejos;
+      const consejosConUbicacion = consejos.map((consejo: any) => {
+        const ub = ubicaciones.find((u: any) => u.id_consejo === consejo.id_consejo);
         return {
           id_consejo: consejo.id_consejo,
           nombre_consejo: consejo.nombre_consejo,
@@ -374,7 +373,7 @@ export const UbiComuna = ({ onBack, onNavigate }: UbiComunaProps) => {
     setSaving(true);
     const enlaceMaps = `https://www.openstreetmap.org/?mlat=${coordinates.lat}&mlon=${coordinates.lng}`;
 
-    const { error } = await supabase
+    const { error } = await demoClient
       .from('ubicacion_comuna')
       .insert({
         id_comuna: comunaId,

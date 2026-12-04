@@ -7,7 +7,7 @@ import {
   ChevronRight, Loader2, FileText, MapPin, X, Layers
 } from 'lucide-react';
 import { cn } from '@/app/lib/utils';
-import { supabase } from '@/app/lib/supabaseClient';
+import { demoClient } from '@/app/lib/demoClient';
 import { useAuth } from '@/context/AuthContext';
 
 // ==================== TIPOS ====================
@@ -91,10 +91,10 @@ export const Seguimiento = () => {
     setLoading(true);
     try {
       const [nudosConsejo, nudosComuna, proyectosConsejo, proyectosComuna] = await Promise.all([
-        supabase.from('nudos_criticos').select('*'),
-        supabase.from('nudos_criticos_comuna').select('*'),
-        supabase.from('proyectos').select('*'),
-        supabase.from('proyectos_comuna').select('*')
+        demoClient.from('nudos_criticos').select('*'),
+        demoClient.from('nudos_criticos_comuna').select('*'),
+        demoClient.from('proyectos').select('*'),
+        demoClient.from('proyectos_comuna').select('*')
       ]);
 
       const nudosUnificados: Nudo[] = [

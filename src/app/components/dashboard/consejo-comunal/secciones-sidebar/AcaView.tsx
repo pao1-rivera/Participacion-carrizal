@@ -18,7 +18,7 @@ import {
   FileText,
   FileCheck
 } from 'lucide-react';
-import { supabase } from '@/app/lib/supabaseClient';
+import { demoClient } from '@/app/lib/demoClient';
 import { useAuth } from '@/context/AuthContext';
 import { cn } from "@/app/lib/utils";
 import { AlertModal } from "@/app/components/AlertModal";
@@ -146,7 +146,7 @@ export const AcaView = () => {
   useEffect(() => {
     const fetchConsejoId = async () => {
       if (!user?.id) return;
-      const { data, error } = await supabase
+      const { data, error } = await demoClient
         .from('datos_consejo_comunal')
         .select('id_consejo')
         .or(`id_usuario.eq.${user.id},id_usuario_auxiliar.eq.${user.id}`)
@@ -169,7 +169,7 @@ export const AcaView = () => {
     if (!consejoId) return;
     const fetchData = async () => {
       setLoading(true);
-      const { data: acaData, error: acaError } = await supabase
+      const { data: acaData, error: acaError } = await demoClient
         .from('aca')
         .select(`
           *,
@@ -191,7 +191,7 @@ export const AcaView = () => {
         setSoluciones(solucionesFormateadas);
       }
 
-      const { data: nudosData, error: nudosError } = await supabase
+      const { data: nudosData, error: nudosError } = await demoClient
         .from('nudos_criticos')
         .select('id_nudo, titulo, categoria_7t')
         .eq('id_consejo', consejoId);
@@ -244,7 +244,7 @@ export const AcaView = () => {
     const fileName = `acta_${nudoId}_${Date.now()}.${fileExt}`;
     const filePath = `${consejoId}/nudos_criticos/${nudoId}/${fileName}`;
     
-    const { error } = await supabase.storage
+    const { error } = await demoClient.storage
       .from('documentos_consejos')
       .upload(filePath, file, { upsert: false });
       
@@ -313,7 +313,7 @@ export const AcaView = () => {
           justificacion_critico: formData.gravedad === 'Alto/Crítico' ? 'Justificación pendiente' : null,
           fotos_urls: []
         };
-        const { data, error } = await supabase
+        const { data, error } = await demoClient
           .from('nudos_criticos')
           .insert([nuevoNudo])
           .select()
@@ -336,7 +336,7 @@ export const AcaView = () => {
         try {
           const actaPath = await uploadActa(actaFile, insertedNudoId);
           
-          const { error: updateError } = await supabase
+          const { error: updateError } = await demoClient
             .from('nudos_criticos')
             .update({ acta_url: actaPath })
             .eq('id_nudo', insertedNudoId);
@@ -347,7 +347,7 @@ export const AcaView = () => {
         } catch (err: any) {
           console.error('Error en subida de acta:', err);
           // Si falla la subida, eliminamos el nudo para no dejar registros huérfanos
-          await supabase.from('nudos_criticos').delete().eq('id_nudo', insertedNudoId);
+          await demoClient.from('nudos_criticos').delete().eq('id_nudo', insertedNudoId);
           showAlert('Error', 'No se pudo subir el acta: ' + err.message, 'danger');
           setSaving(false);
           return;
@@ -376,7 +376,7 @@ export const AcaView = () => {
         transformacion_7t: formData.transformacion_7t
       };
 
-      const { error: acaError } = await supabase
+      const { error: acaError } = await demoClient
         .from('aca')
         .insert([nuevaSolucion]);
 
@@ -385,7 +385,7 @@ export const AcaView = () => {
         showAlert('Error', 'No se pudo guardar la solución: ' + acaError.message, 'danger');
       } else {
         // Recargar la lista
-        const { data: refreshed } = await supabase
+        const { data: refreshed } = await demoClient
           .from('aca')
           .select(`
             *,
@@ -422,7 +422,7 @@ export const AcaView = () => {
       'Confirmar eliminación',
       '¿Eliminar esta solución ACA? No se eliminará el nudo crítico asociado.',
       async () => {
-        const { error } = await supabase.from('aca').delete().eq('id_aca', id_aca);
+        const { error } = await demoClient.from('aca').delete().eq('id_aca', id_aca);
         if (error) {
           showAlert('Error', 'No se pudo eliminar', 'danger');
         } else {

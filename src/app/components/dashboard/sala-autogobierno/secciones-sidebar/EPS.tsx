@@ -9,7 +9,7 @@ import {
   TrendingUp, Clock, PlusCircle, AlertCircle, RefreshCw
 } from "lucide-react";
 import { cn } from "@/app/lib/utils";
-import { supabase } from "@/app/lib/supabaseClient";
+import { demoClient } from "@/app/lib/demoClient";
 import { useAuth } from "@/context/AuthContext";
 import { AlertModal } from "@/app/components/AlertModal";
 
@@ -292,7 +292,7 @@ export const EPS = ({ onNavigate }: EPSProps) => {
     const fetchComuna = async () => {
       setLoadingData(true);
       setErrorMsg(null);
-      const { data: sala, error: salaError } = await supabase
+      const { data: sala, error: salaError } = await demoClient
         .from('datos_sala_autogobierno')
         .select('id_comuna')
         .eq('id_usuario', user.id)
@@ -306,14 +306,14 @@ export const EPS = ({ onNavigate }: EPSProps) => {
       if (sala?.id_comuna) {
         console.log("Comuna encontrada:", sala.id_comuna);
         setComunaId(sala.id_comuna);
-        const { data: sectores } = await supabase
+        const { data: sectores } = await demoClient
           .from('sectores')
           .select('id_sector')
           .eq('id_datos_comuna', sala.id_comuna)
           .eq('activo', true);
         if (sectores && sectores.length) {
           const sectorIds = sectores.map(s => s.id_sector);
-          const { data: consejosData } = await supabase
+          const { data: consejosData } = await demoClient
             .from('datos_consejo_comunal')
             .select('id_consejo, nombre_consejo')
             .in('id_sector', sectorIds);
@@ -338,7 +338,7 @@ export const EPS = ({ onNavigate }: EPSProps) => {
     console.log("Fetching EPS para comunaId:", comunaId);
     setLoading(true);
     setErrorMsg(null);
-    const { data, error } = await supabase
+    const { data, error } = await demoClient
       .from('eps_emprendimientos')
       .select('*')
       .eq('id_comuna', comunaId)
@@ -395,7 +395,7 @@ export const EPS = ({ onNavigate }: EPSProps) => {
     const cedulaCompleta = `${formData.cedula_tipo}${formData.cedula_numero}`;
 
     // Verificar duplicado por nombre
-    const { data: existing, error: checkError } = await supabase
+    const { data: existing, error: checkError } = await demoClient
       .from('eps_emprendimientos')
       .select('id_eps')
       .eq('id_comuna', comunaId)
@@ -435,7 +435,7 @@ export const EPS = ({ onNavigate }: EPSProps) => {
       id_usuario: user?.id || null,
     };
 
-    const { error } = await supabase.from('eps_emprendimientos').insert([newEPS]);
+    const { error } = await demoClient.from('eps_emprendimientos').insert([newEPS]);
     if (error) {
       console.error(error);
       showAlert('Error al guardar', error.message, 'danger');

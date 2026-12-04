@@ -7,7 +7,7 @@ import {
   MapPinOff, ChevronLeft, ChevronRight, Loader2
 } from 'lucide-react';
 import { cn } from '@/app/lib/utils';
-import { supabase } from '@/app/lib/supabaseClient';
+import { demoClient } from '@/app/lib/demoClient';
 
 import 'leaflet/dist/leaflet.css';
 
@@ -113,7 +113,7 @@ export const CartoDigital = () => {
       const sinUbicacionList: SinUbicacion[] = [];
 
       // Comunas
-      const { data: comunas } = await supabase.from('datos_comuna').select('id_comuna, nombre_comuna, ubicacion_comuna!left(latitud, longitud)');
+      const { data: comunas } = await demoClient.from('datos_comuna').select('id_comuna, nombre_comuna, ubicacion_comuna!left(latitud, longitud)');
       if (comunas) {
         comunas.forEach((comuna: any) => {
           let ubic = comuna.ubicacion_comuna;
@@ -128,7 +128,7 @@ export const CartoDigital = () => {
       }
 
       // Consejos comunales
-      const { data: consejos } = await supabase.from('datos_consejo_comunal').select('id_consejo, nombre_consejo, ubicacion_consejo!left(latitud, longitud)');
+      const { data: consejos } = await demoClient.from('datos_consejo_comunal').select('id_consejo, nombre_consejo, ubicacion_consejo!left(latitud, longitud)');
       if (consejos) {
         consejos.forEach((consejo: any) => {
           let ubic = consejo.ubicacion_consejo;
@@ -143,12 +143,12 @@ export const CartoDigital = () => {
       }
 
       // Salas de autogobierno
-      const { data: ubicacionesSalas } = await supabase.from('ubicacion_sala').select('id_ubicacion_sala, id_comuna, latitud, longitud');
-      const { data: todasSalas } = await supabase.from('datos_sala_autogobierno').select('id_sala, nombre_sala, id_comuna');
+      const { data: ubicacionesSalas } = await demoClient.from('ubicacion_sala').select('id_ubicacion_sala, id_comuna, latitud, longitud');
+      const { data: todasSalas } = await demoClient.from('datos_sala_autogobierno').select('id_sala, nombre_sala, id_comuna');
       const salaConUbicacion = new Set();
       if (ubicacionesSalas && ubicacionesSalas.length) {
         const comunaIds = ubicacionesSalas.map(u => u.id_comuna);
-        const { data: salasInfo } = await supabase.from('datos_sala_autogobierno').select('id_sala, nombre_sala, id_comuna').in('id_comuna', comunaIds);
+        const { data: salasInfo } = await demoClient.from('datos_sala_autogobierno').select('id_sala, nombre_sala, id_comuna').in('id_comuna', comunaIds);
         const salaMap = new Map();
         if (salasInfo) salasInfo.forEach(s => salaMap.set(s.id_comuna, { id: s.id_sala, name: s.nombre_sala }));
         ubicacionesSalas.forEach(ubic => {

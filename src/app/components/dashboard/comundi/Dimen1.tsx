@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '@/app/lib/utils';
-import { supabase } from '@/app/lib/supabaseClient';
+import { demoClient } from '@/app/lib/demoClient';
 import { AlertModal } from '@/app/components/AlertModal';
 
 // ==================== CONTEXTO DE ALERTAS GLOBAL ====================
@@ -27,7 +27,7 @@ const useAlert = () => {
 // ==================== UTILIDADES ====================
 const getSignedUrl = async (bucketName: string, filePath: string): Promise<string | null> => {
   if (!filePath) return null;
-  const { data, error } = await supabase.storage
+  const { data, error } = await demoClient.storage
     .from(bucketName)
     .createSignedUrl(filePath, 60);
   if (error) {
@@ -110,7 +110,7 @@ const SalasAutoList = () => {
   useEffect(() => {
     const fetchSalas = async () => {
       setLoading(true);
-      const { data: salasData, error } = await supabase
+      const { data: salasData, error } = await demoClient
         .from('datos_sala_autogobierno')
         .select(`
           id_sala,
@@ -135,7 +135,7 @@ const SalasAutoList = () => {
       const comunaIds = [...new Set(salasData.map(s => s.id_comuna).filter(Boolean))];
       let comunasMap: Record<number, string> = {};
       if (comunaIds.length) {
-        const { data: comunas, error: comError } = await supabase
+        const { data: comunas, error: comError } = await demoClient
           .from('datos_comuna')
           .select('id_comuna, nombre_comuna')
           .in('id_comuna', comunaIds);
@@ -147,7 +147,7 @@ const SalasAutoList = () => {
       const sectorIds = [...new Set(salasData.map(s => s.id_sector).filter(Boolean))];
       let sectoresMap: Record<number, { nombre_sector: string; id_comuna?: number }> = {};
       if (sectorIds.length) {
-        const { data: sectores, error: secError } = await supabase
+        const { data: sectores, error: secError } = await demoClient
           .from('sectores')
           .select('id_sector, nombre_sector, id_datos_comuna')
           .in('id_sector', sectorIds);
@@ -261,7 +261,7 @@ const ConsejoComunalList = () => {
   useEffect(() => {
     const fetchConsejos = async () => {
       setLoading(true);
-      const { data: consejosData, error: consejosError } = await supabase
+      const { data: consejosData, error: consejosError } = await demoClient
         .from('datos_consejo_comunal')
         .select(`
           id_consejo,
@@ -286,7 +286,7 @@ const ConsejoComunalList = () => {
       const sectorIds = [...new Set(consejosData.map(c => c.id_sector).filter(Boolean))];
       let sectoresMap: Record<number, { nombre_sector: string; id_datos_comuna: number }> = {};
       if (sectorIds.length) {
-        const { data: sectoresData, error: sectoresError } = await supabase
+        const { data: sectoresData, error: sectoresError } = await demoClient
           .from('sectores')
           .select('id_sector, nombre_sector, id_datos_comuna')
           .in('id_sector', sectorIds);
@@ -297,7 +297,7 @@ const ConsejoComunalList = () => {
       const comunaIds = [...new Set(Object.values(sectoresMap).map(s => s.id_datos_comuna).filter(Boolean))];
       let comunasMap: Record<number, string> = {};
       if (comunaIds.length) {
-        const { data: comunasData, error: comunasError } = await supabase
+        const { data: comunasData, error: comunasError } = await demoClient
           .from('datos_comuna')
           .select('id_comuna, nombre_comuna')
           .in('id_comuna', comunaIds);
@@ -409,7 +409,7 @@ const ComunasList = () => {
   useEffect(() => {
     const fetchComunas = async () => {
       setLoading(true);
-      const { data: comunasData, error: comunasError } = await supabase
+      const { data: comunasData, error: comunasError } = await demoClient
         .from('datos_comuna')
         .select(`
           id_comuna,
@@ -436,7 +436,7 @@ const ComunasList = () => {
       const userIds = [...new Set(comunasData.map(c => c.id_usuario).filter(Boolean))];
       let userNamesMap: Record<string, string> = {};
       if (userIds.length) {
-        const { data: perfiles, error: perfilesError } = await supabase
+        const { data: perfiles, error: perfilesError } = await demoClient
           .from('perfil_usuario')
           .select('id_usuario, nombre, apellido')
           .in('id_usuario', userIds);
@@ -549,19 +549,19 @@ const VoceriasList = () => {
       let allVoceros: VoceroData[] = [];
 
       // Obtener consejos para mapear IDs a nombres
-      const { data: consejos, error: consejosError } = await supabase
+      const { data: consejos, error: consejosError } = await demoClient
         .from('datos_consejo_comunal')
         .select('id_consejo, nombre_consejo');
       const consejosMap = new Map(consejos?.map(c => [c.id_consejo, c.nombre_consejo]) || []);
 
       // Obtener comunas para mapear IDs a nombres
-      const { data: comunas, error: comunasError } = await supabase
+      const { data: comunas, error: comunasError } = await demoClient
         .from('datos_comuna')
         .select('id_comuna, nombre_comuna');
       const comunasMap = new Map(comunas?.map(c => [c.id_comuna, c.nombre_comuna]) || []);
 
       // Voceros de consejos
-      const { data: consejoVoceros, error: errorConsejo } = await supabase
+      const { data: consejoVoceros, error: errorConsejo } = await demoClient
         .from('voceros')
         .select('id_vocero, cedula, nombre_completo, tipo, telefono, rif_url, cedula_url, unidad, comite, id_consejo');
       if (!errorConsejo && consejoVoceros) {
@@ -585,7 +585,7 @@ const VoceriasList = () => {
       }
 
       // Voceros de comunas
-      const { data: comunaVoceros, error: errorComuna } = await supabase
+      const { data: comunaVoceros, error: errorComuna } = await demoClient
         .from('voceros_comuna')
         .select('id_voceroc, nombre_completo, cedula, tipo, telefono, rif_url, cedula_url, comite, unidad, id_comuna');
       if (!errorComuna && comunaVoceros) {

@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/app/lib/utils";
 import { useAuth } from "@/context/AuthContext";
-import { supabase } from "@/app/lib/supabaseClient";
+import { demoClient } from "@/app/lib/demoClient";
 
 // ----------------------------------------------------------------------
 // Tipos (sin cambios)
@@ -168,7 +168,7 @@ export const RendicionDetailModal = ({ isOpen, onClose, rendicion, proyecto }: R
     const fetchVoceros = async () => {
       if (!vocerosIds.length) return;
       setLoadingVoceros(true);
-      const { data, error } = await supabase
+      const { data, error } = await demoClient
         .from('voceros')
         .select('nombre_completo, cedula')
         .in('id_vocero', vocerosIds);
@@ -428,7 +428,7 @@ export const RendicionModal = ({
       setLoadingData(true);
       let proyectosData: Proyecto[] = [];
       if (!proyectosExternos) {
-        const { data: projData } = await supabase
+        const { data: projData } = await demoClient
           .from('proyectos')
           .select('*')
           .eq('id_consejo', consejoId);
@@ -437,13 +437,13 @@ export const RendicionModal = ({
         proyectosData = proyectosExternos;
       }
 
-      const { data: rendicionesData } = await supabase
+      const { data: rendicionesData } = await demoClient
         .from('rendiciones')
         .select('id_proyecto')
         .eq('id_consejo', consejoId);
       const idsConRendicion = rendicionesData ? [...new Set(rendicionesData.map(r => r.id_proyecto))] : [];
 
-      const { data: vocData } = await supabase
+      const { data: vocData } = await demoClient
         .from('voceros')
         .select('*')
         .eq('id_consejo', consejoId)
@@ -566,12 +566,12 @@ export const RendicionModal = ({
   const saldo = ingresos - egresos;
   const categoriasDisponibles = internalSelectedProyecto?.categoria_7t ? categoriasPorTransformacion[internalSelectedProyecto.categoria_7t] || [] : [];
 
-  const uploadToSupabase = async (file: File, folder: string): Promise<string> => {
+  const uploadToLocalStorage = async (file: File, folder: string): Promise<string> => {
     if (!consejoId) throw new Error("Consejo ID no disponible");
     const fileExt = file.name.split('.').pop();
     const fileName = `${Math.random().toString(36).substring(2)}.${fileExt}`;
     const filePath = `${consejoId}/rendiciones/${folder}/${fileName}`;
-    const { error } = await supabase.storage.from('rendiciones').upload(filePath, file);
+    const { error } = await demoClient.storage.from('rendiciones').upload(filePath, file);
     if (error) throw error;
     return filePath;
   };
@@ -620,29 +620,29 @@ export const RendicionModal = ({
       
       let actaPath = existingActaUrl;
       if (actaFile) {
-        actaPath = await uploadToSupabase(actaFile, 'documentos');
+        actaPath = await uploadToLocalStorage(actaFile, 'documentos');
       }
       
       let facturaPaths = [...existingFacturasUrls];
       for (const file of facturaFiles) {
-        const path = await uploadToSupabase(file, 'facturas');
+        const path = await uploadToLocalStorage(file, 'facturas');
         facturaPaths.push(path);
       }
       
       let contraloriaPath = existingContraloriaUrl;
       if (informeContraloriaFile) {
-        contraloriaPath = await uploadToSupabase(informeContraloriaFile, 'documentos');
+        contraloriaPath = await uploadToLocalStorage(informeContraloriaFile, 'documentos');
       }
       
       let estadoCuentaPath = existingEstadoCuentaUrl;
       if (estadoCuentaFile) {
-        estadoCuentaPath = await uploadToSupabase(estadoCuentaFile, 'documentos');
+        estadoCuentaPath = await uploadToLocalStorage(estadoCuentaFile, 'documentos');
       }
       
       let photoPaths = [...existingPhotosUrls];
       for (let i = 0; i < photoFiles.length; i++) {
         if (photoFiles[i]) {
-          const path = await uploadToSupabase(photoFiles[i]!, 'evidencia');
+          const path = await uploadToLocalStorage(photoFiles[i]!, 'evidencia');
           photoPaths[i] = path;
         }
       }
@@ -669,7 +669,7 @@ export const RendicionModal = ({
       
       let error;
       if (editMode && initialData) {
-        const { error: updateError } = await supabase
+        const { error: updateError } = await demoClient
           .from('rendiciones')
           .update(rendicionData)
           .eq('id_rendicion', initialData.id_rendicion);
@@ -679,7 +679,7 @@ export const RendicionModal = ({
           onEditSuccess?.();
         }
       } else {
-        const { error: insertError } = await supabase.from('rendiciones').insert([rendicionData]);
+        const { error: insertError } = await demoClient.from('rendiciones').insert([rendicionData]);
         error = insertError;
         if (!error) {
           alert("¡Rendición guardada exitosamente!");

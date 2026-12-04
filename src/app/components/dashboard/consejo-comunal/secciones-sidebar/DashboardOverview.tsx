@@ -15,7 +15,7 @@ import {
   FileCheck
 } from "lucide-react";
 import { cn } from "@/app/lib/utils";
-import { supabase } from "@/app/lib/supabaseClient";
+import { demoClient } from "@/app/lib/demoClient";
 import { useAuth } from "@/context/AuthContext";
 
 interface DashboardOverviewProps {
@@ -74,7 +74,7 @@ export const DashboardOverview = ({
         return;
       }
       try {
-        const { data, error } = await supabase
+        const { data, error } = await demoClient
           .from('datos_consejo_comunal')
           .select('id_consejo')
           .or(`id_usuario.eq.${authUser.id},id_usuario_auxiliar.eq.${authUser.id}`)
@@ -113,19 +113,19 @@ export const DashboardOverview = ({
           proyectosActivosCountResult,
           proyectosAprobadosResult,
         ] = await Promise.all([
-          supabase.from('censo_fichas').select('id_ficha').eq('id_consejo', consejoId),
-          supabase.from('asambleas').select('*', { count: 'exact', head: true }).eq('id_consejo', consejoId),
-          supabase.from('asambleas').select('fecha').eq('id_consejo', consejoId).order('fecha', { ascending: false }).limit(1),
-          supabase.from('nudos_criticos').select('categoria_7t').eq('id_consejo', consejoId),
-          supabase.from('proyectos').select('*', { count: 'exact', head: true }).eq('id_consejo', consejoId).eq('estado', 'En Ejecución'),
-          supabase.from('proyectos').select('nombre, progreso, estado').eq('id_consejo', consejoId).neq('estado', 'Propuesto').order('progreso', { ascending: false }).limit(5),
+          demoClient.from('censo_fichas').select('id_ficha').eq('id_consejo', consejoId),
+          demoClient.from('asambleas').select('*', { count: 'exact', head: true }).eq('id_consejo', consejoId),
+          demoClient.from('asambleas').select('fecha').eq('id_consejo', consejoId).order('fecha', { ascending: false }).limit(1),
+          demoClient.from('nudos_criticos').select('categoria_7t').eq('id_consejo', consejoId),
+          demoClient.from('proyectos').select('*', { count: 'exact', head: true }).eq('id_consejo', consejoId).eq('estado', 'En Ejecución'),
+          demoClient.from('proyectos').select('nombre, progreso, estado').eq('id_consejo', consejoId).neq('estado', 'Propuesto').order('progreso', { ascending: false }).limit(5),
         ]);
 
         let poblacion = 0;
         const fichas = fichasResult.data || [];
         if (fichas.length > 0) {
           const fichasIds = fichas.map(f => f.id_ficha);
-          const { count: familiaresCount } = await supabase
+          const { count: familiaresCount } = await demoClient
             .from('censo_familiares')
             .select('*', { count: 'exact', head: true })
             .in('id_ficha', fichasIds);

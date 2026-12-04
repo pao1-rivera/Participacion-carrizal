@@ -7,7 +7,7 @@ import {
   Plus, X, Upload, CheckCircle2, AlertCircle, ChevronRight, ChevronLeft, 
   Shield, Eye, Loader2, Trash2, Edit, UserPlus, FileCheck
 } from "lucide-react";
-import { supabase } from "@/app/lib/supabaseClient";
+import { demoClient } from "@/app/lib/demoClient";
 import { useAuth } from "@/context/AuthContext";
 import { cn } from "@/app/lib/utils";
 import { AlertModal } from "@/app/components/AlertModal";
@@ -175,7 +175,7 @@ export const VoceriaView = () => {
   useEffect(() => {
     const checkOwner = async () => {
       if (!user?.id || !consejoId) return;
-      const { data } = await supabase
+      const { data } = await demoClient
         .from('datos_consejo_comunal')
         .select('id_usuario')
         .eq('id_consejo', consejoId)
@@ -188,13 +188,13 @@ export const VoceriaView = () => {
   useEffect(() => {
     const fetchOwnerCedula = async () => {
       if (!user?.id || !consejoId) return;
-      const { data: consejoData } = await supabase
+      const { data: consejoData } = await demoClient
         .from('datos_consejo_comunal')
         .select('id_usuario')
         .eq('id_consejo', consejoId)
         .single();
       if (consejoData?.id_usuario) {
-        const { data: perfil } = await supabase
+        const { data: perfil } = await demoClient
           .from('perfil_usuario')
           .select('cedula')
           .eq('id_usuario', consejoData.id_usuario)
@@ -227,64 +227,28 @@ export const VoceriaView = () => {
   setSaving(true);
 
   try {
-    const { data: { session } } = await supabase.auth.getSession();
-    const token = session?.access_token;
-
-    if (!token) {
-      throw new Error('No hay sesión activa. Por favor, inicia sesión nuevamente.');
-    }
-
     const nombreCompleto = selectedVocero.nombre_completo.split(' ');
     const nombre = nombreCompleto[0] || '';
     const apellido = nombreCompleto.slice(1).join(' ') || '';
-
-    const response = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/create-auxiliar`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${token}`
-      },
-      body: JSON.stringify({
-        tipo: 'consejo',
-        email: auxEmail,
-        password: auxPassword,
-        nombre: nombre,
-        apellido: apellido,
-        cedula: selectedVocero.cedula,
-        consejoId: consejoId,
-        responsableId: selectedVocero.id_vocero
-      })
+    const { error } = await demoClient.from('voceros').insert({
+      id_consejo: consejoId,
+      nombre,
+      apellido,
+      nombre_completo: `${nombre} ${apellido}`.trim(),
+      cedula: selectedVocero.cedula,
+      email: auxEmail,
+      unidad: selectedVocero.unidad,
+      tipo: 'Suplente',
+      es_auxiliar: true,
+      id_vocero_principal: selectedVocero.id_vocero,
     });
+    if (error) throw error;
 
-    const result = await response.json();
-
-    if (!response.ok) {
-      console.error('Error response from edge function:', result);
-      const errorMsg = result.error || 'Error al crear el auxiliar';
-
-      // Detectar errores específicos
-      if (
-        errorMsg.toLowerCase().includes('already been registered') ||
-        errorMsg.toLowerCase().includes('ya registrado')
-      ) {
-        throw new Error('El correo electrónico ya está registrado. Por favor, prueba con otro.');
-      }
-
-      if (
-        errorMsg.toLowerCase().includes('duplicate key') &&
-        errorMsg.toLowerCase().includes('cedula')
-      ) {
-        throw new Error('El vocero ya está registrado, por favor seleccione otro.');
-      }
-
-      throw new Error(errorMsg);
-    }
-
-    showAlert('Éxito', 'Auxiliar asignado correctamente', 'success');
+    showAlert('Éxito', 'Auxiliar agregado a los datos locales de demo. No se creó una cuenta de acceso.', 'success');
     setShowAuxiliarModal(false);
 
     // Recargar voceros
-    const { data: refreshed } = await supabase
+    const { data: refreshed } = await demoClient
       .from('voceros')
       .select('*')
       .eq('id_consejo', consejoId)
@@ -390,7 +354,7 @@ export const VoceriaView = () => {
     const fileName = `vocero_${type}_${Date.now()}.${fileExt}`;
     const filePath = `${consejoId}/voceros/${voceroId}/${fileName}`;
 
-    const { error } = await supabase.storage
+    const { error } = await demoClient.storage
       .from('documentos_consejos')
       .upload(filePath, file, { upsert: true });
     if (error) {
@@ -404,13 +368,13 @@ export const VoceriaView = () => {
     const bucketName = 'documentos_consejos';
     let relativePath = pathOrUrl;
     if (pathOrUrl.includes('http')) {
-      const searchString = `/storage/v1/object/public/${bucketName}/`;
+      const searchString = `/demo-files/${bucketName}/`;
       const pathStart = pathOrUrl.indexOf(searchString);
       if (pathStart !== -1) {
         relativePath = pathOrUrl.substring(pathStart + searchString.length);
       }
     }
-    await supabase.storage.from(bucketName).remove([relativePath]);
+    await demoClient.storage.from(bucketName).remove([relativePath]);
   };
 
   const handleRegister = async (e: React.FormEvent) => {
@@ -452,7 +416,7 @@ export const VoceriaView = () => {
         rif_ultima_actualizacion: null
       };
 
-      const { data: nuevoVocero, error: insertError } = await supabase
+      const { data: nuevoVocero, error: insertError } = await demoClient
         .from('voceros')
         .insert([datosParaInsertar])
         .select()
@@ -476,7 +440,7 @@ export const VoceriaView = () => {
       }
 
       if (Object.keys(updates).length > 0) {
-        const { error: updateError } = await supabase
+        const { error: updateError } = await demoClient
           .from('voceros')
           .update(updates)
           .eq('id_vocero', voceroId);
@@ -500,7 +464,7 @@ export const VoceriaView = () => {
         operadora: '',
       });
       setIsRegisterOpen(false);
-      const { data: refreshedVoceros } = await supabase
+      const { data: refreshedVoceros } = await demoClient
         .from('voceros')
         .select('*')
         .eq('id_consejo', consejoId);
@@ -615,7 +579,7 @@ export const VoceriaView = () => {
 
     updatedData.rif_fecha_vencimiento = manualVencimiento || null;
     
-    const { error } = await supabase
+    const { error } = await demoClient
       .from('voceros')
       .update(updatedData)
       .eq('id_vocero', editingVocero.id_vocero);
@@ -644,7 +608,7 @@ export const VoceriaView = () => {
       async () => {
         if (rifUrl) await deleteFileFromStorage(rifUrl);
         if (cedulaUrl) await deleteFileFromStorage(cedulaUrl);
-        const { error } = await supabase
+        const { error } = await demoClient
           .from('voceros')
           .delete()
           .eq('id_vocero', id_vocero);
@@ -741,7 +705,7 @@ export const VoceriaView = () => {
   useEffect(() => {
     const fetchConsejoId = async () => {
       if (!user?.id) return;
-      const { data, error } = await supabase
+      const { data, error } = await demoClient
         .from('datos_consejo_comunal')
         .select('id_consejo')
         .or(`id_usuario.eq.${user.id},id_usuario_auxiliar.eq.${user.id}`)
@@ -764,7 +728,7 @@ export const VoceriaView = () => {
     if (!consejoId) return;
     const fetchVoceros = async () => {
       setLoading(true);
-      const { data, error } = await supabase
+      const { data, error } = await demoClient
         .from('voceros')
         .select('*')
         .eq('id_consejo', consejoId)
@@ -1125,7 +1089,7 @@ const getSignedUrlFromPublicUrl = async (storedPath: string | null): Promise<str
   if (storedPath.includes('http')) {
     const buckets = ['documentos_consejos', 'profile-photos'];
     for (const b of buckets) {
-      const searchString = `/storage/v1/object/public/${b}/`;
+      const searchString = `/demo-files/${b}/`;
       if (storedPath.includes(searchString)) {
         bucket = b;
         cleanPath = storedPath.substring(storedPath.indexOf(searchString) + searchString.length);
@@ -1148,7 +1112,7 @@ const getSignedUrlFromPublicUrl = async (storedPath: string | null): Promise<str
   }
 
   cleanPath = cleanPath.replace(/^\/+/, '');
-  const { data, error } = await supabase.storage.from(bucket).createSignedUrl(cleanPath, 3600);
+  const { data, error } = await demoClient.storage.from(bucket).createSignedUrl(cleanPath, 3600);
   if (error) {
     console.error(`Error firmando (bucket: ${bucket}, path: ${cleanPath}):`, error.message);
     return null;

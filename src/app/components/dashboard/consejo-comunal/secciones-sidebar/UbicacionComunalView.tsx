@@ -18,7 +18,7 @@ import {
   AlertCircle
 } from "lucide-react";
 import { cn } from "@/app/lib/utils";
-import { supabase } from "@/app/lib/supabaseClient";
+import { demoClient } from "@/app/lib/demoClient";
 import { useAuth } from "@/context/AuthContext";
 import { AlertModal } from "../../../AlertModal";
 import "leaflet/dist/leaflet.css";
@@ -143,7 +143,7 @@ export const UbicacionComunalView = ({ onBack }: UbicacionComunalViewProps) => {
   useEffect(() => {
     const fetchConsejoId = async () => {
       if (!user?.id) return;
-      const { data, error } = await supabase
+      const { data, error } = await demoClient
         .from('datos_consejo_comunal')
         .select('id_consejo')
         .or(`id_usuario.eq.${user.id},id_usuario_auxiliar.eq.${user.id}`)
@@ -166,7 +166,7 @@ export const UbicacionComunalView = ({ onBack }: UbicacionComunalViewProps) => {
     if (!consejoId) return;
     const fetchUbicacion = async () => {
       setLoading(true);
-      const { data, error } = await supabase
+      const { data, error } = await demoClient
         .from('ubicacion_consejo')
         .select('*')
         .eq('id_consejo', consejoId)
@@ -272,13 +272,13 @@ export const UbicacionComunalView = ({ onBack }: UbicacionComunalViewProps) => {
     
     let error = null;
     if (isRegistered) {
-      const { error: updateError } = await supabase
+      const { error: updateError } = await demoClient
         .from('ubicacion_consejo')
         .update(dataToSave)
         .eq('id_consejo', consejoId);
       error = updateError;
     } else {
-      const { error: insertError } = await supabase
+      const { error: insertError } = await demoClient
         .from('ubicacion_consejo')
         .insert([dataToSave]);
       error = insertError;

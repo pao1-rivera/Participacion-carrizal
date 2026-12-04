@@ -25,7 +25,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '@/app/lib/utils';
-import { supabase } from '@/app/lib/supabaseClient';
+import { demoClient } from '@/app/lib/demoClient';
 import { useAuth } from '@/context/AuthContext';
 
 export const AdultoMayor = () => {
@@ -37,7 +37,7 @@ export const AdultoMayor = () => {
   const [selectedPersona, setSelectedPersona] = useState<any | null>(null);
   const itemsPerPage = 6;
 
-  // Cargar datos del adulto mayor desde Supabase
+  // Cargar datos del adulto mayor desde demoClient
   useEffect(() => {
     if (!user?.id) return;
 
@@ -45,7 +45,7 @@ export const AdultoMayor = () => {
       setLoading(true);
       
       // Obtener el rol del usuario desde perfil_usuario
-      const { data: perfil, error: perfilError } = await supabase
+      const { data: perfil, error: perfilError } = await demoClient
         .from('perfil_usuario')
         .select('id_rol')
         .eq('id_usuario', user.id)
@@ -60,7 +60,7 @@ export const AdultoMayor = () => {
       let esDirectorOMayor = false;
       
       if (perfil?.id_rol) {
-        const { data: rolData } = await supabase
+        const { data: rolData } = await demoClient
           .from('rol_usuario')
           .select('nombre_rol')
           .eq('id_rol', perfil.id_rol)
@@ -79,7 +79,7 @@ export const AdultoMayor = () => {
 
       // Para director_adulto_mayor, obtener TODOS los adultos
       if (esDirectorOMayor) {
-        const { data: adultosData, error: adultosError } = await supabase
+        const { data: adultosData, error: adultosError } = await demoClient
           .from('adultos_mayores')
           .select('*')
           .order('created_at', { ascending: false });
@@ -92,7 +92,7 @@ export const AdultoMayor = () => {
       } 
       else {
         // Para otros roles, intentar obtener desde sala_autogobierno
-        const { data: sala, error: salaError } = await supabase
+        const { data: sala, error: salaError } = await demoClient
           .from('datos_sala_autogobierno')
           .select('id_comuna')
           .eq('id_usuario', user.id)
@@ -104,7 +104,7 @@ export const AdultoMayor = () => {
 
         if (sala?.id_comuna) {
           // Obtener adultos de la comuna
-          const { data: adultosData, error: adultosError } = await supabase
+          const { data: adultosData, error: adultosError } = await demoClient
             .from('adultos_mayores')
             .select('*')
             .eq('id_comuna', sala.id_comuna)
@@ -115,7 +115,7 @@ export const AdultoMayor = () => {
           }
         } else {
           // Fallback: si no hay comuna, intentar obtener todos los adultos
-          const { data: adultosData, error: adultosError } = await supabase
+          const { data: adultosData, error: adultosError } = await demoClient
             .from('adultos_mayores')
             .select('*')
             .order('created_at', { ascending: false });

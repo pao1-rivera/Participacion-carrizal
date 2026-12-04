@@ -9,7 +9,7 @@ import {
   UserPlus
 } from "lucide-react";
 import { cn } from "@/app/lib/utils";
-import { supabase } from "@/app/lib/supabaseClient";
+import { demoClient } from "@/app/lib/demoClient";
 import { useAuth } from "@/context/AuthContext";
 import { AlertModal } from "@/app/components/AlertModal";
 
@@ -389,7 +389,7 @@ export const Adulto = ({ onNavigate }: AdultoProps) => {
 
     try {
       // 1. Buscar en censo_fichas
-      const { data: fichas, error: errFichas } = await supabase
+      const { data: fichas, error: errFichas } = await demoClient
         .from('censo_fichas')
         .select('*')
         .in('id_consejo', idsConsejos)
@@ -431,7 +431,7 @@ export const Adulto = ({ onNavigate }: AdultoProps) => {
 
       // 2. Buscar en censo_familiares con join a censo_fichas para filtrar por consejo
       // 🔧 CORRECCIÓN: usar la sintaxis correcta de join y filtrar por id_consejo
-      const { data: familiar, error: errFam } = await supabase
+      const { data: familiar, error: errFam } = await demoClient
         .from('censo_familiares')
         .select(`*, censo_fichas!inner(id_ficha) ( id_consejo )`)  // join por id_ficha
         .eq('cedula', soloNumero)   // 🔧 solo número
@@ -462,7 +462,7 @@ export const Adulto = ({ onNavigate }: AdultoProps) => {
         }));
         // Si el familiar tiene id_ficha, obtener el consejo de la ficha
         if (familiar.id_ficha) {
-          const { data: fichaRel, error: errRel } = await supabase
+          const { data: fichaRel, error: errRel } = await demoClient
             .from('censo_fichas')
             .select('id_consejo')
             .eq('id_ficha', familiar.id_ficha)
@@ -731,7 +731,7 @@ export const Adulto = ({ onNavigate }: AdultoProps) => {
     if (!user?.id) return;
     const fetchSalaData = async () => {
       setLoadingData(true);
-      const { data: sala, error: salaError } = await supabase
+      const { data: sala, error: salaError } = await demoClient
         .from('datos_sala_autogobierno')
         .select('id_comuna')
         .eq('id_usuario', user.id)
@@ -739,14 +739,14 @@ export const Adulto = ({ onNavigate }: AdultoProps) => {
       if (salaError) console.error(salaError);
       if (sala?.id_comuna) {
         setComunaId(sala.id_comuna);
-        const { data: sectores } = await supabase
+        const { data: sectores } = await demoClient
           .from('sectores')
           .select('id_sector')
           .eq('id_datos_comuna', sala.id_comuna)
           .eq('activo', true);
         if (sectores && sectores.length) {
           const sectorIds = sectores.map(s => s.id_sector);
-          const { data: consejosData } = await supabase
+          const { data: consejosData } = await demoClient
             .from('datos_consejo_comunal')
             .select('id_consejo, nombre_consejo')
             .in('id_sector', sectorIds);
@@ -764,7 +764,7 @@ export const Adulto = ({ onNavigate }: AdultoProps) => {
     if (!comunaId) return;
     const fetchAdultos = async () => {
       setLoadingAdults(true);
-      const { data, error } = await supabase
+      const { data, error } = await demoClient
         .from('adultos_mayores')
         .select('*')
         .eq('id_comuna', comunaId)
@@ -789,7 +789,7 @@ export const Adulto = ({ onNavigate }: AdultoProps) => {
     const cedulaCompleta = `${formData.tipoCedula}${formData.cedulaNumero}`;
     
     // Verificar duplicado
-    const { data: existing, error: checkError } = await supabase
+    const { data: existing, error: checkError } = await demoClient
       .from('adultos_mayores')
       .select('cedula')
       .eq('cedula', cedulaCompleta)
@@ -854,7 +854,7 @@ export const Adulto = ({ onNavigate }: AdultoProps) => {
       registro_nacional: formData.registroNacional,
     };
 
-    const { error } = await supabase.from('adultos_mayores').insert([newAdulto]);
+    const { error } = await demoClient.from('adultos_mayores').insert([newAdulto]);
     if (error) {
       console.error(error);
       showAlert('Error al guardar', error.message, 'danger');
@@ -873,7 +873,7 @@ export const Adulto = ({ onNavigate }: AdultoProps) => {
       };
       resetForm();
       setCurrentStep(1);
-      const { data: refreshed } = await supabase
+      const { data: refreshed } = await demoClient
         .from('adultos_mayores')
         .select('*')
         .eq('id_comuna', comunaId)

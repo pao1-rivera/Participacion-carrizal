@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { cn } from '@/app/lib/utils';
-import { supabase } from '@/app/lib/supabaseClient';
+import { demoClient } from '@/app/lib/demoClient';
 import { useAuth } from '@/context/AuthContext';
 import { UserBase } from '@/types';
 import { AlertModal } from '@/app/components/AlertModal';
@@ -152,12 +152,12 @@ export const SecretarioView: React.FC<{ user: UserBase; selectedEje: string }> =
         console.log("🔍 Iniciando carga de datos...");
 
         // 1. Conteo de entidades
-        const { count: consejos } = await supabase.from('datos_consejo_comunal').select('*', { count: 'exact', head: true });
-        const { count: comunas } = await supabase.from('datos_comuna').select('*', { count: 'exact', head: true });
-        const { count: salas } = await supabase.from('datos_sala_autogobierno').select('*', { count: 'exact', head: true });
+        const { count: consejos } = await demoClient.from('datos_consejo_comunal').select('*', { count: 'exact', head: true });
+        const { count: comunas } = await demoClient.from('datos_comuna').select('*', { count: 'exact', head: true });
+        const { count: salas } = await demoClient.from('datos_sala_autogobierno').select('*', { count: 'exact', head: true });
 
         // 2. Población censada (jefes + familiares)
-        const { data: fichas, error: fichasError } = await supabase
+        const { data: fichas, error: fichasError } = await demoClient
           .from('censo_fichas')
           .select('id_ficha, edad, sexo, pensionado, discapacidad, trabaja_actualmente, nombres, apellidos, cedula');
         if (fichasError) console.error('Error en fichas:', fichasError);
@@ -166,7 +166,7 @@ export const SecretarioView: React.FC<{ user: UserBase; selectedEje: string }> =
         let familiares: any[] = [];
         if (fichas?.length) {
           const ids = fichas.map(f => f.id_ficha);
-          const { data: famData, error: famError } = await supabase
+          const { data: famData, error: famError } = await demoClient
             .from('censo_familiares')
             .select('id_ficha, nombre_familiar, apellido_familiar, cedula, edad, pensionado, discapacidad, trabajo_a')
             .in('id_ficha', ids);
@@ -256,12 +256,12 @@ export const SecretarioView: React.FC<{ user: UserBase; selectedEje: string }> =
           .sort((a, b) => b.cantidad - a.cantidad);
 
         // 5. Nudos con coordenadas (para mapa de calor)
-        const { data: nudosConsejo } = await supabase
+        const { data: nudosConsejo } = await demoClient
           .from('nudos_criticos')
           .select('id_nudo, titulo, gravedad, latitud, longitud')
           .not('latitud', 'is', null)
           .not('longitud', 'is', null);
-        const { data: nudosComuna } = await supabase
+        const { data: nudosComuna } = await demoClient
           .from('nudos_criticos_comuna')
           .select('id_nudo_comuna, titulo, gravedad, latitud, longitud')
           .not('latitud', 'is', null)
@@ -273,7 +273,7 @@ export const SecretarioView: React.FC<{ user: UserBase; selectedEje: string }> =
 
         // 6. Cumplimiento de metas de direcciones
         const roles = ['director_comunas', 'director_digitalizacion', 'director_adulto_mayor', 'director_formacion_planificacion'];
-        const { data: rolesData } = await supabase.from('rol_usuario').select('id_rol, nombre_rol').in('nombre_rol', roles);
+        const { data: rolesData } = await demoClient.from('rol_usuario').select('id_rol, nombre_rol').in('nombre_rol', roles);
         const configMap: Record<string, { nombre: string; icon: any; color: string }> = {
           director_comunas: { nombre: 'Dirección de Comunas', icon: Globe, color: 'bg-indigo-500' },
           director_digitalizacion: { nombre: 'Dirección de Digitalización', icon: Target, color: 'bg-blue-500' },
@@ -284,10 +284,10 @@ export const SecretarioView: React.FC<{ user: UserBase; selectedEje: string }> =
         for (const rol of rolesData || []) {
           const config = configMap[rol.nombre_rol];
           if (!config) continue;
-          const { data: perfiles } = await supabase.from('perfil_usuario').select('id_usuario, nombre, apellido').eq('id_rol', rol.id_rol);
+          const { data: perfiles } = await demoClient.from('perfil_usuario').select('id_usuario, nombre, apellido').eq('id_rol', rol.id_rol);
           if (!perfiles || perfiles.length === 0) continue;
           const director = perfiles[0];
-          const { data: tareas } = await supabase.from('planificacion_semanal').select('cumplido').eq('id_usuario', director.id_usuario);
+          const { data: tareas } = await demoClient.from('planificacion_semanal').select('cumplido').eq('id_usuario', director.id_usuario);
           const total = tareas?.length || 0;
           const completadas = tareas?.filter(t => t.cumplido === true).length || 0;
           const progreso = total > 0 ? Math.round((completadas / total) * 100) : 0;

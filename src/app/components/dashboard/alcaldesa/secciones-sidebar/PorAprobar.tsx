@@ -7,7 +7,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '@/app/lib/utils';
-import { supabase } from '@/app/lib/supabaseClient';
+import { demoClient } from '@/app/lib/demoClient';
 import { useAuth } from '@/context/AuthContext';
 import { AlertModal } from '@/app/components/AlertModal';
 
@@ -80,9 +80,9 @@ const getSignedUrl = async (proyecto: ProyectoBase, storedPath: string): Promise
     let relativePath = storedPath;
     
     // Si es una URL pública completa, extraer la ruta relativa
-    const publicUrlPattern = new RegExp(`/storage/v1/object/public/${bucket}/`);
+    const publicUrlPattern = new RegExp(`/demo-files/${bucket}/`);
     if (publicUrlPattern.test(storedPath)) {
-      const parts = storedPath.split(`/storage/v1/object/public/${bucket}/`);
+      const parts = storedPath.split(`/demo-files/${bucket}/`);
       relativePath = parts[parts.length - 1];
     } 
     // Si es una URL completa de storage
@@ -99,13 +99,13 @@ const getSignedUrl = async (proyecto: ProyectoBase, storedPath: string): Promise
     const cleanPath = sanitizeAndEncodePath(relativePath);
     
     // Intentar primero con la ruta limpia
-    let { data, error } = await supabase.storage
+    let { data, error } = await demoClient.storage
       .from(bucket)
       .createSignedUrl(cleanPath, 60 * 30);
     
     // Si falla, intentar con la ruta original
     if (error) {
-      const result = await supabase.storage
+      const result = await demoClient.storage
         .from(bucket)
         .createSignedUrl(relativePath, 60 * 30);
       
@@ -214,42 +214,42 @@ export const PorAprobar = () => {
     setLoading(true);
     try {
       
-      const { data: consejosPropuestos, error: err1 } = await supabase
+      const { data: consejosPropuestos, error: err1 } = await demoClient
         .from('proyectos')
         .select('*')
         .eq('estado', 'Propuesto')
         .order('created_at', { ascending: false });
       if (err1) throw err1;
       
-      const { data: comunasPropuestos, error: err2 } = await supabase
+      const { data: comunasPropuestos, error: err2 } = await demoClient
         .from('proyectos_comuna')
         .select('*')
         .eq('estado', 'Propuesto')
         .order('created_at', { ascending: false });
       if (err2) throw err2;
 
-      const { data: consejosRevision, error: err3 } = await supabase
+      const { data: consejosRevision, error: err3 } = await demoClient
         .from('proyectos')
         .select('*')
         .eq('estado', 'En Revisión')
         .order('created_at', { ascending: false });
       if (err3) throw err3;
       
-      const { data: comunasRevision, error: err4 } = await supabase
+      const { data: comunasRevision, error: err4 } = await demoClient
         .from('proyectos_comuna')
         .select('*')
         .eq('estado', 'En Revisión')
         .order('created_at', { ascending: false });
       if (err4) throw err4;
 
-      const { data: consejosRechazados, error: err5 } = await supabase
+      const { data: consejosRechazados, error: err5 } = await demoClient
         .from('proyectos')
         .select('*')
         .eq('estado', 'Rechazado')
         .order('created_at', { ascending: false });
       if (err5) throw err5;
       
-      const { data: comunasRechazados, error: err6 } = await supabase
+      const { data: comunasRechazados, error: err6 } = await demoClient
         .from('proyectos_comuna')
         .select('*')
         .eq('estado', 'Rechazado')
@@ -274,7 +274,7 @@ export const PorAprobar = () => {
       
       let nudosConsejosMap = new Map();
       if (nudoIdsConsejos.length) {
-        const { data: nudosData, error: nudosError } = await supabase
+        const { data: nudosData, error: nudosError } = await demoClient
           .from('nudos_criticos')
           .select('id_nudo, titulo, gravedad')
           .in('id_nudo', nudoIdsConsejos);
@@ -288,7 +288,7 @@ export const PorAprobar = () => {
       
       let nudosComunasMap = new Map();
       if (nudoIdsComunas.length) {
-        const { data: nudosData, error: nudosError } = await supabase
+        const { data: nudosData, error: nudosError } = await demoClient
           .from('nudos_criticos_comuna')
           .select('id_nudo_comuna, titulo, gravedad')
           .in('id_nudo_comuna', nudoIdsComunas);
@@ -420,7 +420,7 @@ export const PorAprobar = () => {
         presupuesto_asignado: presupuestoAsignado,
         fecha_respuesta: new Date().toISOString().split('T')[0],
       };
-      const { error } = await supabase
+      const { error } = await demoClient
         .from(tabla)
         .update(updateData)
         .eq(idField, authProject.id);
@@ -440,7 +440,7 @@ export const PorAprobar = () => {
     try {
       const tabla = proyecto.tipo === 'consejo' ? 'proyectos' : 'proyectos_comuna';
       const idField = proyecto.tipo === 'consejo' ? 'id_proyecto' : 'id_proyecto_comuna';
-      const { error } = await supabase
+      const { error } = await demoClient
         .from(tabla)
         .update({ estado: 'En Revisión' })
         .eq(idField, proyecto.id);
@@ -467,7 +467,7 @@ export const PorAprobar = () => {
           const tabla = proyecto.tipo === 'consejo' ? 'proyectos' : 'proyectos_comuna';
           const idField = proyecto.tipo === 'consejo' ? 'id_proyecto' : 'id_proyecto_comuna';
           try {
-            const { error } = await supabase
+            const { error } = await demoClient
               .from(tabla)
               .update({ estado: 'Rechazado', motivo_rechazo: motivo.trim() })
               .eq(idField, proyecto.id);

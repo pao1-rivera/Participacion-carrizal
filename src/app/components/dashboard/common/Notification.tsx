@@ -7,7 +7,7 @@ import {
   ExternalLink, CheckSquare, AlertTriangle, AlertCircle, Trash2,
   MessageSquare, CheckCircle
 } from "lucide-react";
-import { supabase } from "@/app/lib/supabaseClient";
+import { demoClient } from "@/app/lib/demoClient";
 import { useAuth } from "@/context/AuthContext";
 import { useRouter } from 'next/navigation';
 import { cn } from "@/app/lib/utils";
@@ -93,7 +93,7 @@ const checkConsejoRifVencimiento = (consejoData: any) => {
 
 const checkVocerosConsejoVencimiento = async (idConsejo: number) => {
   if (!idConsejo) return [];
-  const { data: consejoData, error } = await supabase
+  const { data: consejoData, error } = await demoClient
     .from('datos_consejo_comunal')
     .select('fecha_vencimiento_voceros')
     .eq('id_consejo', idConsejo)
@@ -127,7 +127,7 @@ const checkVoceroConsejoMissingFields = (vocero: any) => {
 
 const checkVoceroConsejoRifVencimiento = async (idConsejo: number) => {
   if (!idConsejo) return [];
-  const { data: voceros, error } = await supabase
+  const { data: voceros, error } = await demoClient
     .from('voceros')
     .select('id_vocero, nombre_completo, rif_fecha_vencimiento')
     .eq('id_consejo', idConsejo);
@@ -154,7 +154,7 @@ const checkVoceroConsejoRifVencimiento = async (idConsejo: number) => {
 
 const checkVoceroConsejoMissingDocuments = async (idConsejo: number) => {
   if (!idConsejo) return [];
-  const { data: voceros, error } = await supabase
+  const { data: voceros, error } = await demoClient
     .from('voceros')
     .select('id_vocero, nombre_completo, rif_url, cedula_url')
     .eq('id_consejo', idConsejo);
@@ -183,7 +183,7 @@ const checkVoceroConsejoMissingDocuments = async (idConsejo: number) => {
 
 const checkNuevasRespuestasSoporte = async (userId: string) => {
   if (!userId) return [];
-  const { data: tickets, error } = await supabase
+  const { data: tickets, error } = await demoClient
     .from('soporte')
     .select('id_soporte, problema, respuesta, fecha_respuesta')
     .eq('id_usuario', userId)
@@ -274,7 +274,7 @@ const checkResponsableMissingFields = (responsable: any) => {
 
 const checkResponsableRifVencimiento = async (idComuna: number) => {
   if (!idComuna) return [];
-  const { data: responsables, error } = await supabase
+  const { data: responsables, error } = await demoClient
     .from('responsables_gestion_comuna')
     .select('id_responsable, nombre_g, apellido_g, rif_fecha_vencimiento')
     .eq('id_comuna', idComuna);
@@ -301,7 +301,7 @@ const checkResponsableRifVencimiento = async (idComuna: number) => {
 
 const checkResponsableMissingDocuments = async (idComuna: number) => {
   if (!idComuna) return [];
-  const { data: responsables, error } = await supabase
+  const { data: responsables, error } = await demoClient
     .from('responsables_gestion_comuna')
     .select('id_responsable, nombre_g, apellido_g, rif_url, cedula_url')
     .eq('id_comuna', idComuna);
@@ -339,7 +339,7 @@ const checkVoceroComunaMissingFields = (vocero: any) => {
 
 const checkVoceroComunaRifVencimiento = async (idComuna: number) => {
   if (!idComuna) return [];
-  const { data: voceros, error } = await supabase
+  const { data: voceros, error } = await demoClient
     .from('voceros_comuna')
     .select('id_voceroc, nombre_completo, rif_fecha_vencimiento')
     .eq('id_comuna', idComuna);
@@ -366,7 +366,7 @@ const checkVoceroComunaRifVencimiento = async (idComuna: number) => {
 
 const checkVoceroComunaMissingDocuments = async (idComuna: number) => {
   if (!idComuna) return [];
-  const { data: voceros, error } = await supabase
+  const { data: voceros, error } = await demoClient
     .from('voceros_comuna')
     .select('id_voceroc, nombre_completo, rif_url, cedula_url')
     .eq('id_comuna', idComuna);
@@ -404,7 +404,7 @@ const checkMissingSalaFields = (salaData: any) => {
 };
 
 const checkSalaInfraestructura = async (idSala: number) => {
-  const { data: infra, error } = await supabase
+  const { data: infra, error } = await demoClient
     .from('infraestructura_sala')
     .select('id_infraestructura')
     .eq('id_sala', idSala)
@@ -422,7 +422,7 @@ const checkSalaInfraestructura = async (idSala: number) => {
 };
 
 const checkSalaEquipos = async (idSala: number) => {
-  const { data: infra, error } = await supabase
+  const { data: infra, error } = await demoClient
     .from('infraestructura_sala')
     .select('equipos_funcionales, estado_hardware')
     .eq('id_sala', idSala)
@@ -452,7 +452,7 @@ const checkSalaEquipos = async (idSala: number) => {
 
 // ==================== FUNCIONES PARA DIRECTORES ====================
 const checkSalasInactivas = async () => {
-  const { data: salas, error } = await supabase
+  const { data: salas, error } = await demoClient
     .from('datos_sala_autogobierno')
     .select('id_sala, nombre_sala, estatus');
   
@@ -469,7 +469,7 @@ const checkSalasInactivas = async () => {
 };
 
 const checkConsejosDocumentosFaltantes = async () => {
-  const { data: consejos, error } = await supabase
+  const { data: consejos, error } = await demoClient
     .from('datos_consejo_comunal')
     .select('id_consejo, nombre_consejo, acta_constitutiva_url, rif_url');
   
@@ -494,7 +494,7 @@ const checkConsejosDocumentosFaltantes = async () => {
 };
 
 const checkComunasDocumentosFaltantes = async () => {
-  const { data: comunas, error } = await supabase
+  const { data: comunas, error } = await demoClient
     .from('datos_comuna')
     .select('id_comuna, nombre_comuna, certificado_cuenta_url, rif_url, carta_fundacional_url');
   
@@ -523,7 +523,7 @@ const checkRifVencidoGeneral = async () => {
   const vencimientos = [];
   const hoy = new Date();
   
-  const { data: consejos } = await supabase
+  const { data: consejos } = await demoClient
     .from('datos_consejo_comunal')
     .select('id_consejo, nombre_consejo, fecha_vencimiento_rif');
   
@@ -540,7 +540,7 @@ const checkRifVencidoGeneral = async () => {
     }
   }
   
-  const { data: comunas } = await supabase
+  const { data: comunas } = await demoClient
     .from('datos_comuna')
     .select('id_comuna, nombre_comuna, fecha_vencimiento_rif');
   
@@ -565,7 +565,7 @@ const checkNuevosRegistros = async () => {
   const semanaAtras = new Date();
   semanaAtras.setDate(semanaAtras.getDate() - 7);
   
-  const { data: nuevasSalas } = await supabase
+  const { data: nuevasSalas } = await demoClient
     .from('datos_sala_autogobierno')
     .select('id_sala, nombre_sala, created_at')
     .gte('created_at', semanaAtras.toISOString());
@@ -582,7 +582,7 @@ const checkNuevosRegistros = async () => {
     });
   }
   
-  const { data: nuevasComunas } = await supabase
+  const { data: nuevasComunas } = await demoClient
     .from('datos_comuna')
     .select('id_comuna, nombre_comuna, created_at')
     .gte('created_at', semanaAtras.toISOString());
@@ -599,7 +599,7 @@ const checkNuevosRegistros = async () => {
     });
   }
   
-  const { data: nuevosConsejos } = await supabase
+  const { data: nuevosConsejos } = await demoClient
     .from('datos_consejo_comunal')
     .select('id_consejo, nombre_consejo, created_at')
     .gte('created_at', semanaAtras.toISOString());
@@ -620,13 +620,13 @@ const checkNuevosRegistros = async () => {
 };
 
 const checkSalasSinEvaluar = async () => {
-  const { data: salasConInfra } = await supabase
+  const { data: salasConInfra } = await demoClient
     .from('infraestructura_sala')
     .select('id_sala');
   
   const salasConInfraIds = salasConInfra?.map(s => s.id_sala) || [];
   
-  const { data: todasSalas } = await supabase
+  const { data: todasSalas } = await demoClient
     .from('datos_sala_autogobierno')
     .select('id_sala, nombre_sala');
   
@@ -647,7 +647,7 @@ const checkNuevosNudosProyectosRendiciones = async () => {
   const semanaAtras = new Date();
   semanaAtras.setDate(semanaAtras.getDate() - 7);
   
-  const { data: nuevosNudos } = await supabase
+  const { data: nuevosNudos } = await demoClient
     .from('nudos_criticos')
     .select('id_nudo, titulo, created_at')
     .gte('created_at', semanaAtras.toISOString());
@@ -664,7 +664,7 @@ const checkNuevosNudosProyectosRendiciones = async () => {
     });
   }
   
-  const { data: nuevosProyectos } = await supabase
+  const { data: nuevosProyectos } = await demoClient
     .from('proyectos')
     .select('id_proyecto, nombre, created_at')
     .gte('created_at', semanaAtras.toISOString());
@@ -681,7 +681,7 @@ const checkNuevosNudosProyectosRendiciones = async () => {
     });
   }
   
-  const { data: nuevasRendiciones } = await supabase
+  const { data: nuevasRendiciones } = await demoClient
     .from('rendiciones')
     .select('id_rendicion, created_at')
     .gte('created_at', semanaAtras.toISOString());
@@ -705,7 +705,7 @@ const checkNuevosRegistrosAlfabetizacion = async () => {
   const semanaAtras = new Date();
   semanaAtras.setDate(semanaAtras.getDate() - 7);
   
-  const { data: nuevosRegistros } = await supabase
+  const { data: nuevosRegistros } = await demoClient
     .from('analfabetismo_digital')
     .select('id_registro, nombre, apellido, created_at')
     .gte('created_at', semanaAtras.toISOString());
@@ -725,7 +725,7 @@ const checkNuevosAdultosMayores = async () => {
   const semanaAtras = new Date();
   semanaAtras.setDate(semanaAtras.getDate() - 7);
   
-  const { data: nuevosRegistros, error } = await supabase
+  const { data: nuevosRegistros, error } = await demoClient
     .from('adultos_mayores')
     .select('id_adulto, nombre, apellido, created_at')
     .gte('created_at', semanaAtras.toISOString())
@@ -747,7 +747,7 @@ const checkNuevosCursosTalleres = async () => {
   const semanaAtras = new Date();
   semanaAtras.setDate(semanaAtras.getDate() - 7);
   
-  const { data: nuevosCursos, error } = await supabase
+  const { data: nuevosCursos, error } = await demoClient
     .from('cursos')
     .select('id_cursos, titulo, tipo, created_at')
     .gte('created_at', semanaAtras.toISOString())
@@ -769,7 +769,7 @@ const checkRespuestasSoporte = async () => {
   const semanaAtras = new Date();
   semanaAtras.setDate(semanaAtras.getDate() - 7);
   
-  const { data: respuestas } = await supabase
+  const { data: respuestas } = await demoClient
     .from('soporte')
     .select('id_soporte, problema, respuesta, fecha_respuesta')
     .not('respuesta', 'is', null)
@@ -790,7 +790,7 @@ const checkNuevosConsejosPendientes = async () => {
   const semanaAtras = new Date();
   semanaAtras.setDate(semanaAtras.getDate() - 7);
   
-  const { data: nuevosConsejos, error } = await supabase
+  const { data: nuevosConsejos, error } = await demoClient
     .from('datos_consejo_comunal')
     .select('id_consejo, nombre_consejo, created_at, estatus_validacion')
     .or('estatus_validacion.is.null,estatus_validacion.eq.PENDIENTE')
@@ -892,7 +892,7 @@ export function NotificationsPage() {
       if (!userId) return null;
 
       // Buscar como usuario principal
-      let { data, error } = await supabase
+      let { data, error } = await demoClient
         .from('datos_consejo_comunal')
         .select('*')
         .eq('id_usuario', userId)
@@ -900,7 +900,7 @@ export function NotificationsPage() {
 
       // Si no, buscar como auxiliar
       if (!data && !error) {
-        const { data: auxData } = await supabase
+        const { data: auxData } = await demoClient
           .from('datos_consejo_comunal')
           .select('*')
           .eq('id_usuario_auxiliar', userId)
@@ -914,14 +914,14 @@ export function NotificationsPage() {
     const fetchComunaDataForUser = useCallback(async (userId: string) => {
       if (!userId) return null;
 
-      let { data, error } = await supabase
+      let { data, error } = await demoClient
         .from('datos_comuna')
         .select('*')
         .eq('id_usuario', userId)
         .maybeSingle();
 
       if (!data && !error) {
-        const { data: auxData } = await supabase
+        const { data: auxData } = await demoClient
           .from('datos_comuna')
           .select('*')
           .eq('id_usuario_auxiliar', userId)
@@ -980,7 +980,7 @@ export function NotificationsPage() {
       });
 
       // Obtener voceros
-      const { data: voceros } = await supabase
+      const { data: voceros } = await demoClient
         .from('voceros')
         .select('*')
         .eq('id_consejo', idConsejo);
@@ -1051,7 +1051,7 @@ export function NotificationsPage() {
             });
           });
 
-          const { data: responsables } = await supabase
+          const { data: responsables } = await demoClient
             .from('responsables_gestion_comuna')
             .select('*')
             .eq('id_comuna', idComuna);
@@ -1079,7 +1079,7 @@ export function NotificationsPage() {
             });
           }
 
-          const { data: vocerosComuna } = await supabase
+          const { data: vocerosComuna } = await demoClient
             .from('voceros_comuna')
             .select('*')
             .eq('id_comuna', idComuna);
@@ -1114,7 +1114,7 @@ export function NotificationsPage() {
         
       } else if (esSala) {
         // Notificaciones para SALA DE AUTOGOBIERNO
-        const { data: salaData } = await supabase
+        const { data: salaData } = await demoClient
           .from('datos_sala_autogobierno')
           .select('*')
           .eq('id_usuario', authUser.id)
@@ -1347,14 +1347,14 @@ export function NotificationsPage() {
     let channel: any;
     
       if (esConsejo) {
-        channel = supabase
+        channel = demoClient
           .channel('notifications-page-consejo')
           .on('postgres_changes', { event: '*', schema: 'public', table: 'datos_consejo_comunal' }, () => fetchNotifications())
           .on('postgres_changes', { event: '*', schema: 'public', table: 'voceros' }, () => fetchNotifications())
           .on('postgres_changes', { event: '*', schema: 'public', table: 'soporte', filter: `id_usuario=eq.${authUser.id}` }, () => fetchNotifications())
           .subscribe();
       } else if (esComuna) {
-      channel = supabase
+      channel = demoClient
         .channel('notifications-page-comuna')
         .on('postgres_changes', { event: '*', schema: 'public', table: 'datos_comuna', filter: `id_usuario=eq.${authUser.id}` }, () => fetchNotifications())
         .on('postgres_changes', { event: '*', schema: 'public', table: 'responsables_gestion_comuna', filter: `id_comuna=in.(select id_comuna from datos_comuna where id_usuario='${authUser.id}')` }, () => fetchNotifications())
@@ -1362,14 +1362,14 @@ export function NotificationsPage() {
         .on('postgres_changes', { event: '*', schema: 'public', table: 'soporte', filter: `id_usuario=eq.${authUser.id}` }, () => fetchNotifications())
         .subscribe();
     } else if (esSala) {
-      channel = supabase
+      channel = demoClient
         .channel('notifications-page-sala')
         .on('postgres_changes', { event: '*', schema: 'public', table: 'datos_sala_autogobierno', filter: `id_usuario=eq.${authUser.id}` }, () => fetchNotifications())
         .on('postgres_changes', { event: '*', schema: 'public', table: 'infraestructura_sala', filter: `id_sala=in.(select id_sala from datos_sala_autogobierno where id_usuario='${authUser.id}')` }, () => fetchNotifications())
         .on('postgres_changes', { event: '*', schema: 'public', table: 'soporte', filter: `id_usuario=eq.${authUser.id}` }, () => fetchNotifications())
         .subscribe();
     } else if (esDirectorDigitalizacion) {
-      channel = supabase
+      channel = demoClient
         .channel('notifications-page-director')
         .on('postgres_changes', { event: '*', schema: 'public', table: 'datos_sala_autogobierno' }, () => fetchNotifications())
         .on('postgres_changes', { event: '*', schema: 'public', table: 'datos_consejo_comunal' }, () => fetchNotifications())
@@ -1384,7 +1384,7 @@ export function NotificationsPage() {
         .on('postgres_changes', { event: '*', schema: 'public', table: 'soporte' }, () => fetchNotifications())
         .subscribe();
     } else if (esDirectorAdultoMayor) {
-      channel = supabase
+      channel = demoClient
         .channel('notifications-page-director-adulto-mayor')
         .on('postgres_changes', { event: '*', schema: 'public', table: 'datos_sala_autogobierno' }, () => fetchNotifications())
         .on('postgres_changes', { event: '*', schema: 'public', table: 'datos_consejo_comunal' }, () => fetchNotifications())
@@ -1399,7 +1399,7 @@ export function NotificationsPage() {
         .on('postgres_changes', { event: '*', schema: 'public', table: 'soporte' }, () => fetchNotifications())
         .subscribe();
     } else if (esDirectorFormacionPlanificacion) {
-      channel = supabase
+      channel = demoClient
         .channel('notifications-page-director-formacion-planificacion')
         .on('postgres_changes', { event: '*', schema: 'public', table: 'datos_sala_autogobierno' }, () => fetchNotifications())
         .on('postgres_changes', { event: '*', schema: 'public', table: 'datos_consejo_comunal' }, () => fetchNotifications())
@@ -1414,7 +1414,7 @@ export function NotificationsPage() {
         .on('postgres_changes', { event: '*', schema: 'public', table: 'soporte' }, () => fetchNotifications())
         .subscribe();
     } else if (esDirectorComunas) {
-      channel = supabase
+      channel = demoClient
         .channel('notifications-page-director-comunas')
         .on('postgres_changes', { event: '*', schema: 'public', table: 'datos_sala_autogobierno' }, () => fetchNotifications())
         .on('postgres_changes', { event: '*', schema: 'public', table: 'datos_consejo_comunal' }, () => fetchNotifications())
@@ -1430,7 +1430,7 @@ export function NotificationsPage() {
     }
 
     return () => {
-      if (channel) supabase.removeChannel(channel);
+      if (channel) demoClient.removeChannel(channel);
     };
   }, [fetchNotifications, authUser?.id, esConsejo, esComuna, esSala, esDirectorDigitalizacion, esDirectorAdultoMayor, esDirectorFormacionPlanificacion, esDirectorComunas]);
 

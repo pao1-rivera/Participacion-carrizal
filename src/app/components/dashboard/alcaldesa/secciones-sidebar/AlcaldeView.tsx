@@ -8,7 +8,7 @@ import {
 import { motion } from 'framer-motion';
 import { cn } from '@/app/lib/utils';
 import { UserBase } from '@/types';
-import { supabase } from '@/app/lib/supabaseClient';
+import { demoClient } from '@/app/lib/demoClient';
 
 // Import dinámico de Leaflet para el mapa
 import dynamic from 'next/dynamic';
@@ -105,7 +105,7 @@ export const AlcaldeView = ({ user, activeSection }: { user: UserBase; activeSec
     setError(null);
     try {
       // 1. Población atendida (suma de personas censadas)
-      const { data: fichas, error: errFichas } = await supabase
+      const { data: fichas, error: errFichas } = await demoClient
         .from('censo_fichas')
         .select('id_ficha');
       if (errFichas) throw errFichas;
@@ -113,7 +113,7 @@ export const AlcaldeView = ({ user, activeSection }: { user: UserBase; activeSec
       let totalPersonas = 0;
       if (fichas && fichas.length > 0) {
         const ids = fichas.map(f => f.id_ficha);
-        const { data: familiares, error: errFam } = await supabase
+        const { data: familiares, error: errFam } = await demoClient
           .from('censo_familiares')
           .select('id_familiar')
           .in('id_ficha', ids);
@@ -123,7 +123,7 @@ export const AlcaldeView = ({ user, activeSection }: { user: UserBase; activeSec
       setPoblacionAtendida(totalPersonas);
 
       // 2. Proyectos culminados
-      const { data: proyCulminados, error: errProy } = await supabase
+      const { data: proyCulminados, error: errProy } = await demoClient
         .from('proyectos')
         .select('id_proyecto')
         .eq('estado', 'Culminado');
@@ -131,19 +131,19 @@ export const AlcaldeView = ({ user, activeSection }: { user: UserBase; activeSec
       setProyectosCulminados(proyCulminados?.length || 0);
 
       // 3. Organización Popular
-      const { data: consejos, error: errCons } = await supabase
+      const { data: consejos, error: errCons } = await demoClient
         .from('datos_consejo_comunal')
         .select('id_consejo');
       if (errCons) throw errCons;
       setTotalConsejos(consejos?.length || 0);
       
-      const { data: comunas, error: errCom } = await supabase
+      const { data: comunas, error: errCom } = await demoClient
         .from('datos_comuna')
         .select('id_comuna');
       if (errCom) throw errCom;
       setTotalComunas(comunas?.length || 0);
 
-      const { data: salas, error: errSal } = await supabase
+      const { data: salas, error: errSal } = await demoClient
         .from('datos_sala_autogobierno')
         .select('id_sala');
       if (errSal) throw errSal;
@@ -153,12 +153,12 @@ export const AlcaldeView = ({ user, activeSection }: { user: UserBase; activeSec
       setOrganizacionPopular(totalOrganizaciones);
 
       // 5. Nudos críticos
-      const { data: nudosConsejo, error: errN1 } = await supabase
+      const { data: nudosConsejo, error: errN1 } = await demoClient
         .from('nudos_criticos')
         .select('id_nudo, titulo, gravedad, latitud, longitud, id_consejo');
       if (errN1) throw errN1;
       
-      const { data: nudosComuna, error: errN2 } = await supabase
+      const { data: nudosComuna, error: errN2 } = await demoClient
         .from('nudos_criticos_comuna')
         .select('id_nudo_comuna, titulo, gravedad, latitud, longitud, id_comuna');
       if (errN2) throw errN2;
@@ -202,7 +202,7 @@ export const AlcaldeView = ({ user, activeSection }: { user: UserBase; activeSec
       setTopNudos(sorted.length ? sorted : [{ label: 'Sin nudos', value: 0, count: 0, color: 'bg-slate-300' }]);
 
       // 6. Adultos mayores
-      const { data: adultos, error: errAdult } = await supabase
+      const { data: adultos, error: errAdult } = await demoClient
         .from('adultos_mayores')
         .select('id_adulto');
       if (!errAdult && adultos) {
@@ -210,7 +210,7 @@ export const AlcaldeView = ({ user, activeSection }: { user: UserBase; activeSec
       }
 
       // 7. Alfabetización digital
-      const { data: digital, error: errDig } = await supabase
+      const { data: digital, error: errDig } = await demoClient
         .from('analfabetismo_digital')
         .select('posee_internet');
       if (!errDig && digital) {

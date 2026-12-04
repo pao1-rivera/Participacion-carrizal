@@ -7,7 +7,7 @@ import {
   User, CreditCard, Trash2, ChevronLeft, Loader2
 } from "lucide-react";
 import { cn } from "@/app/lib/utils";
-import { supabase } from "@/app/lib/supabaseClient";
+import { demoClient } from "@/app/lib/demoClient";
 import { useAuth } from "@/context/AuthContext";
 
 interface ProyectoSimple {
@@ -74,7 +74,7 @@ export const ProrrogaModal = ({
   useEffect(() => {
     const fetchConsejoId = async () => {
       if (!user?.id) return;
-      const { data, error } = await supabase
+      const { data, error } = await demoClient
         .from('datos_consejo_comunal')
         .select('id_consejo')
         .or(`id_usuario.eq.${user.id},id_usuario_auxiliar.eq.${user.id}`)
@@ -88,7 +88,7 @@ export const ProrrogaModal = ({
   useEffect(() => {
     const fetchVoceros = async () => {
       if (!isOpen || !consejoId) return;
-      const { data, error } = await supabase
+      const { data, error } = await demoClient
         .from('voceros')
         .select('id_vocero, nombre_completo, cedula')
         .eq('id_consejo', consejoId)
@@ -185,7 +185,7 @@ export const ProrrogaModal = ({
     const fileExt = file.name.split('.').pop();
     const fileName = `${Date.now()}_${Math.random().toString(36).substring(7)}.${fileExt}`;
     const filePath = `${consejoId}/prorrogas/${folder}/${fileName}`;
-    const { error } = await supabase.storage.from('proyectos_docs').upload(filePath, file);
+    const { error } = await demoClient.storage.from('proyectos_docs').upload(filePath, file);
     if (error) {
       console.error("Error subiendo archivo:", error);
       return null;
@@ -195,7 +195,7 @@ export const ProrrogaModal = ({
 
   const deleteOldFile = async (filePath: string | null) => {
     if (!filePath) return;
-    const { error } = await supabase.storage.from('proyectos_docs').remove([filePath]);
+    const { error } = await demoClient.storage.from('proyectos_docs').remove([filePath]);
     if (error) console.error("Error eliminando archivo antiguo:", error);
   };
 
@@ -256,7 +256,7 @@ export const ProrrogaModal = ({
 
       if (editMode && initialData?.id_solicitud) {
         // Actualizar solicitud existente
-        const { error: updateError } = await supabase
+        const { error: updateError } = await demoClient
           .from('solicitudes_prorroga')
           .update({
             motivo: motivo,
@@ -278,7 +278,7 @@ export const ProrrogaModal = ({
         }
       } else {
         // Crear nueva solicitud
-        const { error: insertError } = await supabase
+        const { error: insertError } = await demoClient
           .from('solicitudes_prorroga')
           .insert({
             id_proyecto: selectedProyecto.id_proyecto,

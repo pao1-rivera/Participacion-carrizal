@@ -6,7 +6,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { Sidebar } from '@/app/layout/Sidebar';
-import { supabase } from "@/app/lib/supabaseClient";
+import { demoClient } from "@/app/lib/demoClient";
 import { DashboardNavbar } from '../common/DashboardNavbar';
 import { PerfilView } from '../common/PerfilView';
 import { DashboardOverview } from './secciones-sidebar/DashboardOverview';
@@ -55,7 +55,7 @@ export const ComunaDashboard = ({ user, onLogout }: { user: any; onLogout: () =>
         setCargandoComuna(true);
         
         // Obtener id_comuna (dueño o auxiliar)
-        const { data: comunaData, error: idError } = await supabase
+        const { data: comunaData, error: idError } = await demoClient
           .from('datos_comuna')
           .select('id_comuna')
           .or(`id_usuario.eq.${user.id},id_usuario_auxiliar.eq.${user.id}`)
@@ -74,7 +74,7 @@ export const ComunaDashboard = ({ user, onLogout }: { user: any; onLogout: () =>
         }
   
         // Obtener el nombre de la comuna
-        const { data: nombreData, error: nombreError } = await supabase
+        const { data: nombreData, error: nombreError } = await demoClient
           .from('datos_comuna')
           .select('nombre_comuna')
           .eq('id_comuna', comunaData.id_comuna)

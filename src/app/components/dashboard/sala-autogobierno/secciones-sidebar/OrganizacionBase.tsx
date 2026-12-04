@@ -7,7 +7,7 @@ import {
   Home, Baby, HeartPulse, Flame, LogOut, Activity, FileCheck
 } from "lucide-react";
 import { cn } from "@/app/lib/utils";
-import { supabase } from "@/app/lib/supabaseClient";
+import { demoClient } from "@/app/lib/demoClient";
 import { useAuth } from "@/context/AuthContext";
 
 // Tipos
@@ -176,7 +176,7 @@ export const OrganizacionBase = ({ onNavigate }: OrganizacionBaseProps) => {
   useEffect(() => {
     const fetchComunasCatalogo = async () => {
       try {
-        const { data, error } = await supabase
+        const { data, error } = await demoClient
           .from('datos_comuna')
           .select('id_comuna, nombre_comuna')
           .eq('activo', true);
@@ -200,7 +200,7 @@ export const OrganizacionBase = ({ onNavigate }: OrganizacionBaseProps) => {
 
     try {
       // 👨‍⚕️ CORRECCIÓN: agregar 'enfermedad' al SELECT para poder contar casos del jefe
-      const { data: fichas, error: fichasError } = await supabase
+      const { data: fichas, error: fichasError } = await demoClient
         .from('censo_fichas')
         .select('id_ficha, id_consejo, edad, gas, cantidad_bombonas, enfermedad')
         .in('id_consejo', idsConsejos);
@@ -211,7 +211,7 @@ export const OrganizacionBase = ({ onNavigate }: OrganizacionBaseProps) => {
       
       let familiares: any[] = [];
       if (idsFichas.length > 0) {
-        const { data: famData, error: famError } = await supabase
+        const { data: famData, error: famError } = await demoClient
           .from('censo_familiares')
           .select('id_ficha, edad, enfermedad')
           .in('id_ficha', idsFichas);
@@ -282,7 +282,7 @@ export const OrganizacionBase = ({ onNavigate }: OrganizacionBaseProps) => {
       setError(null);
 
       try {
-        const { data: sala, error: salaError } = await supabase
+        const { data: sala, error: salaError } = await demoClient
           .from('datos_sala_autogobierno')
           .select('id_comuna')
           .eq('id_usuario', user.id)
@@ -299,7 +299,7 @@ export const OrganizacionBase = ({ onNavigate }: OrganizacionBaseProps) => {
         const comunaObj = comunasCatalogo.find(c => c.id_comuna === idComuna);
         setNombreComuna(comunaObj?.nombre_comuna || "Comuna");
 
-        const { data: sectores, error: sectoresError } = await supabase
+        const { data: sectores, error: sectoresError } = await demoClient
           .from('sectores')
           .select('id_sector, nombre_sector')
           .eq('id_datos_comuna', idComuna)
@@ -318,7 +318,7 @@ export const OrganizacionBase = ({ onNavigate }: OrganizacionBaseProps) => {
         const idsSectores = sectores.map(s => s.id_sector);
         const sectorMap = new Map(sectores.map(s => [s.id_sector, s.nombre_sector]));
 
-        const { data: consejosBase, error: consejosError } = await supabase
+        const { data: consejosBase, error: consejosError } = await demoClient
           .from('datos_consejo_comunal')
           .select('id_consejo, nombre_consejo, rif, codigo_situr, estatus_validacion, id_sector')
           .in('id_sector', idsSectores)
@@ -348,15 +348,15 @@ export const OrganizacionBase = ({ onNavigate }: OrganizacionBaseProps) => {
           familiaresResult,
           asambleasResult
         ] = await Promise.all([
-          supabase.from('nudos_criticos').select('id_consejo').in('id_consejo', idsConsejos),
-          supabase.from('proyectos').select('id_consejo').in('id_consejo', idsConsejos),
-          supabase.from('voceros').select('id_consejo').in('id_consejo', idsConsejos),
-          supabase.from('censo_fichas').select('id_consejo').in('id_consejo', idsConsejos),
-          supabase
+          demoClient.from('nudos_criticos').select('id_consejo').in('id_consejo', idsConsejos),
+          demoClient.from('proyectos').select('id_consejo').in('id_consejo', idsConsejos),
+          demoClient.from('voceros').select('id_consejo').in('id_consejo', idsConsejos),
+          demoClient.from('censo_fichas').select('id_consejo').in('id_consejo', idsConsejos),
+          demoClient
             .from('censo_familiares')
             .select('id_ficha, censo_fichas!inner(id_consejo)')
             .in('censo_fichas.id_consejo', idsConsejos),
-          supabase.from('asambleas').select('id_consejo').in('id_consejo', idsConsejos)
+          demoClient.from('asambleas').select('id_consejo').in('id_consejo', idsConsejos)
         ]);
 
         const nudosMap = new Map<number, number>();
@@ -462,7 +462,7 @@ export const OrganizacionBase = ({ onNavigate }: OrganizacionBaseProps) => {
 
   const loadProfile = async (consejo: ConsejoResumen) => {
     setSelectedProfile(null);
-    const { data, error } = await supabase
+    const { data, error } = await demoClient
       .from('datos_consejo_comunal')
       .select('fecha_vencimiento_voceros')
       .eq('id_consejo', consejo.id_consejo)

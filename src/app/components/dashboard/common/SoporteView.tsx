@@ -21,7 +21,7 @@ import {
   User
 } from "lucide-react";
 import { cn } from "@/app/lib/utils";
-import { supabase } from "@/app/lib/supabaseClient";
+import { demoClient } from "@/app/lib/demoClient";
 import { useAuth } from "@/context/AuthContext";
 import { AlertModal } from "@/app/components/AlertModal"; // <-- Importar AlertModal
 
@@ -133,7 +133,7 @@ export const SoporteView = () => {
     if (!user) return;
     setLoading(true);
     try {
-      let query = supabase
+      let query = demoClient
         .from('soporte')
         .select('*')
         .order('fecha_creacion', { ascending: false });
@@ -154,7 +154,7 @@ export const SoporteView = () => {
       const userIds = [...new Set(ticketsData.map(t => t.id_usuario))];
       
       // Obtener perfiles de usuario
-      const { data: perfilesData, error: perfilesError } = await supabase
+      const { data: perfilesData, error: perfilesError } = await demoClient
         .from('perfil_usuario')
         .select('id_usuario, nombre, apellido, id_rol')
         .in('id_usuario', userIds);
@@ -165,7 +165,7 @@ export const SoporteView = () => {
       const rolesIds = [...new Set(perfilesData.map(p => p.id_rol).filter(Boolean))];
       let rolesMap = new Map();
       if (rolesIds.length > 0) {
-        const { data: rolesData, error: rolesError } = await supabase
+        const { data: rolesData, error: rolesError } = await demoClient
           .from('rol_usuario')
           .select('id_rol, nombre_rol')
           .in('id_rol', rolesIds);
@@ -205,7 +205,7 @@ export const SoporteView = () => {
     if (!user) return;
     cargarTickets();
 
-    const channel = supabase
+    const channel = demoClient
       .channel('soporte-changes-view')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'soporte' }, () => {
         cargarTickets();
@@ -213,7 +213,7 @@ export const SoporteView = () => {
       .subscribe();
 
     return () => {
-      supabase.removeChannel(channel);
+      demoClient.removeChannel(channel);
     };
   }, [user, cargarTickets]);
 
@@ -231,17 +231,17 @@ export const SoporteView = () => {
       if (archivo) {
         const fileExt = archivo.name.split('.').pop();
         const fileName = `${user.id}/${Date.now()}.${fileExt}`;
-        const { error: uploadError } = await supabase.storage
+        const { error: uploadError } = await demoClient.storage
           .from('soportes')
           .upload(fileName, archivo);
         if (uploadError) throw uploadError;
-        const { data: urlData } = await supabase.storage
+        const { data: urlData } = await demoClient.storage
           .from('soportes')
           .createSignedUrl(fileName, 60 * 60 * 24 * 365);
         evidencia_url = urlData?.signedUrl || null;
       }
 
-      const { error: insertError } = await supabase
+      const { error: insertError } = await demoClient
         .from('soporte')
         .insert({
           id_usuario: user.id,
@@ -268,7 +268,7 @@ export const SoporteView = () => {
     if (!canManageTickets) return;
     setUpdatingStatus(true);
     try {
-      const { error } = await supabase
+      const { error } = await demoClient
         .from('soporte')
         .update({ 
           estatus: nuevoEstatus,
@@ -298,7 +298,7 @@ export const SoporteView = () => {
     }
     setUpdatingStatus(true);
     try {
-      const { error } = await supabase
+      const { error } = await demoClient
         .from('soporte')
         .update({
           respuesta: respuesta,
